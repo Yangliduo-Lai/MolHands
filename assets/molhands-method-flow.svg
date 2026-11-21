@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1200" role="img" aria-labelledby="mh-flow-title mh-flow-desc">
+<title id="mh-flow-title">MolHands 完整设计流程</title>
+<desc id="mh-flow-desc">读取口袋与约束，建立起始方案，由 LLM 指定化学修改和空间目标，工具受约束执行、检查，更新候选池。预算允许时返回设计，必要时重建起点；达到停止条件后输出合格候选或失败。</desc>
+<defs>
+ <marker id="mh-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#73859b"/></marker>
+ <marker id="mh-flow-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#3970c9"/></marker>
+</defs>
+<style>
+ text{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;fill:#25354a}
+ .mh-title{font-size:25px;font-weight:750}.mh-copy{font-size:18px;fill:#526579}.mh-label{font-size:16px;font-weight:650}
+ .mh-edge{fill:none;stroke:#73859b;stroke-width:2.5;marker-end:url(#mh-flow-arrow)}
+</style>
+<rect width="1000" height="1200" rx="20" fill="#fbfcff"/>
+<text x="42" y="45" class="mh-title">MolHands · 从空间目标到候选分子</text>
+<circle cx="52" cy="79" r="6" fill="#3970c9"/><text x="68" y="85" class="mh-label">LLM 设计</text>
+<circle cx="206" cy="79" r="6" fill="#168775"/><text x="222" y="85" class="mh-label">工具执行与检查</text>
+<circle cx="421" cy="79" r="6" fill="#7a61b1"/><text x="437" y="85" class="mh-label">状态与搜索管理</text>
+<rect x="220" y="352" width="560" height="522" rx="20" fill="#f2f6fd" stroke="#dce6f5" stroke-dasharray="6 6"/>
+<text x="240" y="344" class="mh-label" style="fill:#3970c9">反复设计与验证</text>
+
+<g>
+ <rect x="250" y="110" width="500" height="90" rx="14" fill="#f5f3fa" stroke="#d5cae9" stroke-width="1.5"/>
+ <circle cx="282" cy="141" r="16" fill="#7a61b1"/>
+ <text x="282" y="147" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">01</text>
+ <text x="310" y="146" style="font-size:22px;font-weight:750">读取口袋与任务条件</text>
+ <text x="272" y="178" class="mh-copy">建立原子索引、约束清单和计算预算</text>
+ <text x="228" y="158" text-anchor="end" class="mh-label" style="fill:#7a61b1">输入与工具</text>
+ </g>
+<g>
+ <rect x="250" y="240" width="500" height="90" rx="14" fill="#eef4ff" stroke="#c4d8f8" stroke-width="1.5"/>
+ <circle cx="282" cy="271" r="16" fill="#3970c9"/>
+ <text x="282" y="277" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">02</text>
+ <text x="310" y="276" style="font-size:22px;font-weight:750">建立多条起始方案</text>
+ <text x="272" y="308" class="mh-copy">选择骨架与位置，或从给定片段开始</text>
+ <text x="228" y="288" text-anchor="end" class="mh-label" style="fill:#3970c9">LLM＋工具</text>
+ </g>
+<g>
+ <rect x="250" y="370" width="500" height="90" rx="14" fill="#eef4ff" stroke="#a9c7f4" stroke-width="1.5"/>
+ <circle cx="282" cy="401" r="16" fill="#3970c9"/>
+ <text x="282" y="407" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">03</text>
+ <text x="310" y="406" style="font-size:22px;font-weight:750">提出化学修改与空间目标</text>
+ <text x="272" y="438" class="mh-copy">改什么、朝哪里、保留什么、允许怎样动</text>
+ <text x="228" y="418" text-anchor="end" class="mh-label" style="fill:#3970c9">LLM</text>
+ </g>
+<g>
+ <rect x="250" y="500" width="500" height="90" rx="14" fill="#eef9f5" stroke="#b1dccc" stroke-width="1.5"/>
+ <circle cx="282" cy="531" r="16" fill="#168775"/>
+ <text x="282" y="537" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">04</text>
+ <text x="310" y="536" style="font-size:22px;font-weight:750">受约束地构建和调整三维结构</text>
+ <text x="272" y="568" class="mh-copy">检查化学图；局部优化坐标；保留输入约束</text>
+ <text x="228" y="548" text-anchor="end" class="mh-label" style="fill:#168775">工具</text>
+ </g>
+<g>
+ <rect x="250" y="630" width="500" height="90" rx="14" fill="#eef9f5" stroke="#b1dccc" stroke-width="1.5"/>
+ <circle cx="282" cy="661" r="16" fill="#168775"/>
+ <text x="282" y="667" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">05</text>
+ <text x="310" y="666" style="font-size:22px;font-weight:750">检查实际结果并返回反馈</text>
+ <text x="272" y="698" class="mh-copy">几何、碰撞、条件满足、评分与分子性质</text>
+ <text x="228" y="678" text-anchor="end" class="mh-label" style="fill:#168775">工具</text>
+ </g>
+<g>
+ <rect x="250" y="760" width="500" height="90" rx="14" fill="#f5f3fa" stroke="#d5cae9" stroke-width="1.5"/>
+ <circle cx="282" cy="791" r="16" fill="#7a61b1"/>
+ <text x="282" y="797" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">06</text>
+ <text x="310" y="796" style="font-size:22px;font-weight:750">更新候选池与合格结果档案</text>
+ <text x="272" y="828" class="mh-copy">保留多条路线，记录失败与可回退状态</text>
+ <text x="228" y="808" text-anchor="end" class="mh-label" style="fill:#7a61b1">搜索管理</text>
+ </g>
+<g>
+ <rect x="250" y="1060" width="500" height="90" rx="14" fill="#edf8f4" stroke="#9fcebd" stroke-width="1.5"/>
+ <circle cx="282" cy="1091" r="16" fill="#168775"/>
+ <text x="282" y="1097" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">07</text>
+ <text x="310" y="1096" style="font-size:22px;font-weight:750">输出候选结构与设计记录</text>
+ <text x="272" y="1128" class="mh-copy">从合格档案选择；无合格候选则报告失败</text>
+ <text x="228" y="1108" text-anchor="end" class="mh-label" style="fill:#168775">最终输出</text>
+ </g>
+<path d="M 500 200 V 236" class="mh-edge"/>
+<path d="M 500 330 V 366" class="mh-edge"/>
+<path d="M 500 460 V 496" class="mh-edge"/>
+<path d="M 500 590 V 626" class="mh-edge"/>
+<path d="M 500 720 V 756" class="mh-edge"/>
+<path d="M 500 850 V 896" class="mh-edge"/>
+
+<path d="M 500 900 L 666 950 L 500 1000 L 334 950 Z" fill="#fff7e7" stroke="#e8c782" stroke-width="1.5"/>
+<text x="500" y="944" text-anchor="middle" style="font-size:19px;font-weight:700">预算耗尽或达到</text>
+<text x="500" y="969" text-anchor="middle" style="font-size:19px;font-weight:700">预设停止条件？</text>
+<path d="M 500 1000 V 1056" class="mh-edge"/>
+<text x="518" y="1036" class="mh-label">是 · 结束搜索</text>
+<path d="M 666 950 H 893 V 415 H 754" fill="none" stroke="#3970c9" stroke-width="2.5" marker-end="url(#mh-flow-return)"/>
+<rect x="788" y="885" width="190" height="42" rx="9" fill="#eef4ff"/>
+<text x="883" y="912" text-anchor="middle" class="mh-label" style="fill:#245bad">否 · 继续设计</text>
+<rect x="805" y="548" width="174" height="125" rx="12" fill="#eef4ff" stroke="#c4d8f8"/>
+<text x="892" y="580" text-anchor="middle" class="mh-label" style="fill:#245bad">选择候选</text>
+<text x="892" y="611" text-anchor="middle" class="mh-copy">修改／修复</text>
+<text x="892" y="642" text-anchor="middle" class="mh-copy">回退／换分支</text>
+<path d="M 893 415 V 285 H 754" fill="none" stroke="#3970c9" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#mh-flow-return)"/>
+<rect x="802" y="302" width="176" height="68" rx="9" fill="#fbfcff"/>
+<text x="890" y="328" text-anchor="middle" class="mh-label" style="fill:#245bad">必要时重建起点</text>
+<text x="890" y="352" text-anchor="middle" style="font-size:15px;fill:#526579">同样计入总预算</text>
+<text x="500" y="1181" text-anchor="middle" class="mh-copy">整个过程持续维护：分子图 ＋ 三维坐标 ＋ 约束状态 ＋ 剩余预算</text>
+</svg>

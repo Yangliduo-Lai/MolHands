@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="MolHands 研究开题：不训练、不调用专用分子生成模型，让通用 LLM 利用蛋白质三维结构自主设计候选分子。包含 SBDD 入门、方法、基准、实验与投稿计划。">
+  <meta name="theme-color" content="#173e38">
+  <title>MolHands · 通用 LLM 直接做 SBDD · 研究开题</title>
+  <style>
+    :root{--bg:#f4f6fa;--paper:#fff;--white:#fff;--ink:#182235;--muted:#667085;--line:#e4e9f1;--blue:#2563c9;--navy:#123a66;--teal:#0b8f7c;--purple:#7b45c8;--orange:#d97706;--red:#c73f3f;--green:#1e8a63;--amber:#9a6b0a;--soft:#effaf6;--shadow:0 14px 38px rgba(30,48,75,.08);--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:18px}body{margin:0;background:linear-gradient(180deg,#f8f9fc,#f1f4f8);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.75}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}button,input{font:inherit}button,a,input{touch-action:manipulation}button{cursor:pointer;border:1px solid var(--line);background:#fff;color:#344054;border-radius:9px;padding:9px 14px;transition:background .15s}button:hover{background:#edf4ff}button:disabled{opacity:.4;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:3px}p{margin:0 0 14px}h1,h2,h3,h4{line-height:1.4;margin:0}h2{font-size:28px;letter-spacing:-.4px;font-weight:750}h3{font-size:20px;font-weight:700}h4{font-size:16px}strong{font-weight:750}ul,ol{padding-left:23px;margin:12px 0}li{margin:7px 0}small{font-size:12px}code{font-family:var(--mono);font-size:.87em;background:#eef2f7;color:#304964;padding:2px 5px;border-radius:5px;overflow-wrap:anywhere}.muted{color:var(--muted)}.mono{font-family:var(--mono)}.lead{font-size:17px;line-height:1.85;color:#475467}.eyebrow{font-size:12px;letter-spacing:1.3px;text-transform:uppercase;font-weight:750;color:var(--muted)}.cite{font-size:11px;white-space:nowrap;text-decoration:none;vertical-align:super;margin-left:3px}.skip{position:fixed;top:-80px;left:20px;z-index:100;background:#fff;padding:10px;border-radius:8px}.skip:focus{top:10px}
+    .layout{display:grid;grid-template-columns:290px minmax(0,1fr);max-width:1600px;margin:auto;align-items:start}.rail{position:sticky;top:0;height:100vh;padding:26px 21px;border-right:1px solid var(--line);background:rgba(255,255,255,.9);backdrop-filter:blur(12px);overflow:auto;z-index:30}.brand{font-size:20px;font-weight:850;color:var(--ink);display:block;line-height:1.4}.brand:hover{text-decoration:none}.brand span{color:var(--teal)}.brand small{font-size:14px;color:var(--muted)}.rail-sub{font-size:12px;color:var(--muted);line-height:1.65;margin:6px 0 23px}.rail nav a{display:block;padding:9px 10px;margin:3px 0;border-radius:9px;color:#4c586c;font-size:13px;border-left:3px solid transparent;line-height:1.55}.rail nav a span{font-size:12px;margin-right:6px;color:inherit}.rail nav a:hover,.rail nav a.active{background:#edf4ff;color:#1e4f9c;text-decoration:none;border-left-color:var(--blue)}.aside-note{margin-top:20px;padding:13px;border-radius:12px;background:#fff8e7;border:1px solid #efdaa2;font-size:12px;color:#755513}.rail-bottom{margin-top:20px;font-size:11px;color:var(--muted)}.rail-bottom progress{width:100%;height:3px;appearance:none;border:0;background:var(--line)}progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--blue)}progress::-moz-progress-bar{background:var(--blue)}.rail-bottom .version{display:flex;justify-content:space-between;margin:9px 0}.rail-bottom button{font-size:12px;width:100%;margin-top:7px;padding:7px}.shell{min-width:0;padding:36px 46px 70px}.container{padding:0;max-width:none;margin:0}
+    .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#102a43 0%,#174a78 52%,#0f7b72 100%);color:#fff;border-radius:26px;padding:44px 46px 34px;box-shadow:var(--shadow);margin-bottom:26px}.hero:after{content:"";position:absolute;right:-90px;top:-140px;width:430px;height:430px;border:70px solid rgba(255,255,255,.07);border-radius:50%;pointer-events:none}.hero>.eyebrow,.hero>h1,.hero>.intro,.hero-title-en{position:relative;z-index:1}.hero .eyebrow{color:rgba(255,255,255,.8);font-size:12px;letter-spacing:1.5px}.hero h1{font-size:39px;line-height:1.25;margin:13px 0 18px;letter-spacing:-.6px;font-weight:800}.hero .intro{font-size:17px;line-height:1.85;color:rgba(255,255,255,.9);margin:0;max-width:1040px}.hero-title-en{font-size:12px;line-height:1.65;color:rgba(255,255,255,.7);margin-top:15px}.hero-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px;position:relative;z-index:1}.hero-stat{padding:15px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);border-radius:14px;min-width:0}.hero-stat b{display:block;font-size:21px;margin-bottom:5px}.hero-stat span{font-size:12px;line-height:1.7;color:rgba(255,255,255,.8)}.hero-bottom{border-top:1px solid rgba(255,255,255,.18);margin-top:23px;padding-top:14px;display:flex;justify-content:space-between;gap:15px;font-size:11px;color:#d8e5eb;position:relative;z-index:1}.hero-bottom a{color:#e0f8ed}
+    section.chapter{scroll-margin-top:18px;margin-top:24px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 22px rgba(31,45,61,.045);padding:29px 33px}.section-head{margin-bottom:19px}.section-num,.section-head .eyebrow{display:none}.section-desc{font-size:16px;color:#475467;line-height:1.8;margin:13px 0 0}.notice{padding:16px 18px;border-radius:14px;border:1px solid #ead59e;background:#fff9e9;margin:17px 0;font-size:13.5px;line-height:1.8}.notice strong{color:#795813}.notice.green{border-color:#b8e2d6;background:#effaf6}.notice.green strong{color:#08705f}.thesis{font-size:17px;font-family:var(--sans);line-height:1.85;padding:17px 19px;border-radius:14px;border:1px solid #cfe0ff;background:#f4f8ff;margin:18px 0;color:#174a78}.thesis em{font-style:normal;font-weight:750}.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.panel{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff;min-width:0}.panel h3,.panel h4{margin-bottom:10px}.panel h3{font-size:19px}.panel p,.panel li{font-size:13.5px}.panel p:last-child{margin-bottom:0}.panel .index{display:table;font-size:10.5px;font-weight:800;letter-spacing:.3px;padding:4px 8px;border-radius:999px;background:#eaf1ff;color:#2457a6;margin-bottom:11px;line-height:1.6}.grid-3>.panel:nth-child(2) .index{background:#f1eaff;color:#673ab7}.grid-3>.panel:nth-child(3) .index{background:#fff1e2;color:#9b570f}.grid-2>.panel:nth-child(2) .index{background:#e6f7f3;color:#087567}.panel.dark{background:#f1fbf8;border-color:#b8e2d6;color:var(--ink)}.panel.dark .index{background:#e6f7f3;color:#087567}.panel.dark .muted{color:#526b63}
+    .subhead{margin:25px 0 13px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}.subhead:before{content:none}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;margin:16px 0}table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.75}th,td{padding:11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f7f9fc;color:#364152;font-size:12px;font-weight:750;white-space:nowrap}td:first-child{font-weight:600}td small{display:block;margin-top:4px;font-size:11px;color:var(--muted);font-weight:400}tr:last-child td{border-bottom:0}table .yes{color:var(--teal);font-weight:750}table .no{color:var(--muted)}table .ours{background:#f1fbf8}.table-note{font-size:12px;color:var(--muted);line-height:1.75;margin-top:8px}.tag{display:inline-block;font-size:10px;font-weight:750;padding:4px 8px;border-radius:999px;background:#eaf1ff;color:#2457a6;line-height:1.6}.question-row{display:grid;grid-template-columns:50px minmax(0,1fr) minmax(0,1fr);gap:14px;padding:15px 0;border-bottom:1px dashed var(--line);align-items:start}.question-row:last-of-type{border-bottom:0}.qid{display:flex;align-items:center;justify-content:center;height:34px;border-radius:9px;background:#153f6e;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}.question-row h4{margin:1px 0 7px}.question-row p{font-size:13px;margin:0}.small-label{display:block;font-size:10px;font-weight:750;letter-spacing:.4px;color:var(--muted);margin-bottom:6px}.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;background:#f0f3f8;color:#4c596d;border:1px solid #e0e6ee;white-space:nowrap;line-height:1.7}.pill:before{content:"";width:5px;height:5px;background:currentColor;border-radius:50%}.pill.green{background:#e6f7f3;color:#087567;border-color:#c9e9dd}.pill.amber{background:#fff5df;color:#8d6117;border-color:#efdaa2}.pill.gray{background:#f0f3f8;color:#667085}details{border:1px solid var(--line);border-radius:12px;padding:0 15px;margin:12px 0;background:#fcfdff}summary{cursor:pointer;font-size:13px;font-weight:750;color:#344054;padding:13px 0}details .detail-body{font-size:13px;padding-bottom:16px}details p:last-child{margin:0}
+    .method{margin:20px 0;padding:21px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#fcfdff,#f7f9fc);color:var(--ink)}.flow-label{text-align:center;font-size:11px;font-weight:800;letter-spacing:.6px;color:#667085;margin:6px 0 12px}.source-row,.output-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.flow-node{border:1px solid var(--line);border-radius:13px;padding:14px;background:#fff;text-align:center;font-size:12px;line-height:1.8;min-width:0}.flow-node b{display:block;font-size:14px;margin-bottom:4px}.flow-node.source{background:#f8fafc}.flow-node.output{border-top:4px solid var(--teal)}.flow-node.output:nth-child(2){border-top-color:var(--purple)}.flow-node.output:nth-child(3){border-top-color:var(--orange)}.flow-arrow-down{text-align:center;font-size:25px;line-height:1;color:#98a2b3;margin:11px 0}.loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.loop-step{position:relative;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:13px;background:#f7faff;padding:15px 12px;min-width:0}.loop-step:nth-child(2){border-top-color:var(--purple);background:#fbf8ff}.loop-step:nth-child(3){border-top-color:var(--orange);background:#fffaf4}.loop-step:nth-child(4){border-top-color:var(--teal);background:#f1fbf8}.loop-step:not(:last-child):after{content:"→";position:absolute;right:-12px;top:46%;color:#98a2b3;font-size:16px;z-index:2}.loop-step .num{display:table;font-size:10px;font-weight:750;padding:3px 6px;border-radius:999px;background:#eaf1ff;color:#2457a6;margin-bottom:10px;line-height:1.5}.loop-step:nth-child(2) .num{background:#f1eaff;color:#673ab7}.loop-step:nth-child(3) .num{background:#fff1e2;color:#9b570f}.loop-step:nth-child(4) .num{background:#e6f7f3;color:#087567}.loop-step h4{font-size:15px;margin-bottom:8px}.loop-step p{font-size:12px;color:#475467;margin:0}.loop-return{font-size:12px;text-align:center;color:#53677b;border-top:1px dashed #d8e0eb;margin-top:16px;padding-top:12px}.method-bottom{font-size:12px;color:#526071;margin-top:16px;padding-top:12px;border-top:1px dashed #d8e0eb}.formula{font-family:Georgia,"Times New Roman",serif;font-size:20px;line-height:1.9;text-align:center;padding:18px;background:#f8fafc;border:1px solid var(--line);border-radius:13px;margin:14px 0;overflow-wrap:anywhere}.formula span{color:var(--blue)}.schema{font:12px/1.75 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:#101827;color:#dce7f5;padding:18px;border-radius:14px;border:1px solid #25334a;margin:14px 0}
+    .study-switch{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.study-switch button{font-size:12px;padding:9px 13px;border-radius:9px}.study-switch button[aria-selected="true"]{background:#153f6e;color:#fff;border-color:#153f6e}.study-display{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}.study-visual{padding:24px;background:#f1f7fb;position:relative;min-height:230px;display:grid;place-items:center;min-width:0}.study-visual svg{width:100%;max-width:290px}.study-copy{padding:25px}.study-copy h4{margin:5px 0 11px}.study-copy p{font-size:13px}.study-code{font:11px/1.9 var(--mono);white-space:pre-wrap;max-width:100%;color:#24577f}.view-controls{position:absolute;bottom:14px;left:18px;right:18px;display:flex;justify-content:space-between;gap:10px;font-size:9px;color:var(--muted)}.view-active{color:var(--teal)}.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:19px 0}.metric{border:1px solid var(--line);border-radius:13px;background:#fff;padding:17px;border-top:3px solid var(--blue);min-width:0}.metric:nth-child(3n+2){border-top-color:var(--purple)}.metric:nth-child(3n){border-top-color:var(--teal)}.metric .metric-no{display:block;font-size:10px;font-weight:750;color:#667085;margin-bottom:7px}.metric strong{display:block;font-size:14px;margin-bottom:9px}.metric p{font-size:12px;color:#526071;margin:0}
+    .budget{border:1px solid var(--line);border-radius:14px;padding:21px;background:#fbfcfe}.budget-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.budget label{font-size:12px;color:#526071}.budget input{width:100%;border:1px solid #d9e2ef;border-radius:9px;padding:9px 11px;margin-top:7px;background:#fff;color:var(--ink);font-family:var(--mono)}.budget-output{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border-top:1px solid var(--line);padding-top:19px;margin-top:21px}.budget-output strong{display:block;font-size:28px;color:#174a78;font-family:var(--mono);margin-top:6px}.budget-output span{font-size:12px;color:var(--muted)}.status-list{list-style:none;padding:0}.status-list li{display:flex;gap:10px;padding:12px 0;margin:0;border-bottom:1px dashed var(--line);font-size:13px}.status-list li:last-child{border:0}.status-mark{display:flex;align-items:center;justify-content:center;flex:0 0 20px;height:20px;font-size:12px;font-weight:800;background:#e5f6f1;color:#087567;border-radius:50%;margin-top:2px}.status-mark.pending{color:#667085;background:#eef2f7}.status-list small{display:block;color:var(--muted);margin-top:4px;font-size:11px}
+    .timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.timeline-item{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:13px;padding:17px;background:#fbfcfe;min-width:0}.timeline-item:nth-child(4n+2){border-left-color:var(--teal)}.timeline-item:nth-child(4n+3){border-left-color:var(--purple)}.timeline-item:nth-child(4n){border-left-color:var(--orange)}.timeline-time{font-size:11px;color:#667085;margin-bottom:10px}.timeline-time strong{display:inline-block;font-size:12px;color:#173b63;margin-right:10px}.timeline-item h4{margin-bottom:8px;font-size:16px}.timeline-item p{font-size:12px;color:#526071;margin:0}.milestone{font-size:11px;color:#2457a6;background:#eaf1ff;padding:5px 8px;display:inline-block;margin-top:10px;border-radius:7px;line-height:1.65}.venue{border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:14px;padding:20px;background:#fff;min-width:0}.venue:nth-child(2){border-top-color:var(--orange)}.venue-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.venue h3{font-size:22px}.venue p{font-size:13px}.venue .deadline{font-size:12px;border-top:1px solid var(--line);padding-top:12px;color:#174a78;line-height:1.9}
+    .discussion{border:1px solid #b8e2d6;background:#effaf6;color:var(--ink);border-radius:14px;padding:21px;margin:20px 0}.discussion h3{color:#08705f;margin-bottom:12px}.discussion .lead{font-size:16px;color:#344054}.discussion strong{color:#08705f}.refs{list-style:none;counter-reset:ref;padding:0;display:grid;grid-template-columns:1fr;gap:0}.refs li{counter-increment:ref;border-bottom:1px dashed var(--line);padding:12px 0;margin:0;display:grid;grid-template-columns:29px 1fr;gap:8px;font-size:13px;scroll-margin-top:20px}.refs li:before{content:counter(ref) ".";font-weight:700;color:#667085;padding-top:1px;font-size:12px}.refs li:last-child{border:0}.refs a{font-weight:600;overflow-wrap:anywhere}.refs small{display:block;font-size:11px;line-height:1.7;color:var(--muted);margin-top:4px}.footer{padding:26px 5px 0;color:#778196;font-size:12px;text-align:center;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.noscript{padding:15px;border:1px solid #efdaa2;background:#fff8e7;border-radius:12px;font-size:13px}.screenreader{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .present-controls{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;background:#153f6e;color:#fff;border:1px solid #527597;border-radius:999px;padding:7px 12px;display:none;align-items:center;gap:13px;box-shadow:0 8px 30px #0002}.present-controls button{border:0;color:#fff;background:transparent;padding:4px 10px;font-size:13px}.present-controls span{font:11px var(--mono)}.presenting .layout{display:block;max-width:1350px}.presenting .rail{display:none}.presenting .shell{padding:25px 35px 90px}.presenting .present-controls{display:flex}.presenting .hero,.presenting .chapter{min-height:92vh}.presenting .chapter{padding-top:35px;padding-bottom:75px}.presenting .footer{display:none}
+    @media(min-width:1600px){.hero h1{font-size:42px}}
+    @media(max-width:1200px){.layout{grid-template-columns:248px minmax(0,1fr)}.rail{padding:24px 17px}.shell{padding:28px 25px 60px}.hero{padding:34px 30px 28px}.hero h1{font-size:34px}.hero-grid{grid-template-columns:repeat(2,minmax(0,1fr))}section.chapter{padding:26px}.grid-3{gap:11px}.panel{padding:15px}.loop{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loop-step:nth-child(2):after{display:none}.budget-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:950px){.layout{display:block}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:17px 24px;overflow:visible}.brand{font-size:20px}.rail-sub{margin:4px 0 12px}.rail nav{display:flex;overflow:auto;gap:4px;padding-bottom:3px;scrollbar-width:thin}.rail nav a{white-space:nowrap;flex-shrink:0;margin:0;padding:7px 10px;font-size:12px}.aside-note,.rail-bottom{display:none}.shell{padding:24px}.hero h1{font-size:36px}.grid-3{grid-template-columns:1fr}.grid-3 .panel{padding:18px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.question-row{grid-template-columns:50px minmax(0,1fr)}.question-row>p{grid-column:2}.hero-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.hero-stat{padding:12px}.hero-stat b{font-size:18px}}
+    @media(max-width:650px){body{font-size:14px}.rail{padding:16px}.shell{padding:14px 13px 40px}.hero{border-radius:20px;padding:29px 23px 24px;margin-bottom:18px}.hero h1{font-size:28px;line-height:1.3;text-wrap:balance}.hero-break{display:none}.hero .intro{font-size:15px}.hero .eyebrow{font-size:10px;letter-spacing:1px}.hero-title-en{font-size:10px}.hero-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:21px}.hero-stat{padding:12px}.hero-stat b{font-size:18px}.hero-stat span{font-size:11px}.hero-bottom{flex-direction:column;gap:7px;font-size:10px;margin-top:20px}section.chapter{padding:22px 18px;margin-top:18px;border-radius:16px}h2{font-size:24px;line-height:1.4}h3{font-size:19px}.section-desc{font-size:14px}.thesis{font-size:15px;padding:15px}.grid-2,.timeline{grid-template-columns:1fr}.grid-3{gap:12px}.notice{font-size:12.5px;padding:14px}.source-row,.output-row{grid-template-columns:1fr}.method{padding:15px}.loop{grid-template-columns:1fr;gap:16px}.loop-step:not(:last-child):after{content:"↓";right:50%;top:auto;bottom:-19px;transform:translateX(50%)}.loop-step:nth-child(2):after{display:block}.loop-step{padding:15px}.formula{font-size:17px;padding:14px;line-height:1.9}.schema{font-size:11px}.study-display{grid-template-columns:1fr}.study-visual{min-height:220px}.study-copy{padding:20px}.study-switch button{font-size:11px;padding:8px 10px}.metric-grid{grid-template-columns:1fr}.metric{padding:16px}.budget{padding:17px}.budget-inputs{gap:11px}.budget label{font-size:11px}.budget-output{grid-template-columns:1fr;gap:11px}.budget-output>div{display:flex;justify-content:space-between;align-items:center}.budget-output strong{font-size:24px;margin:0}.budget-output span{font-size:11px}.question-row{gap:10px;grid-template-columns:44px minmax(0,1fr)}.qid{font-size:10px}.question-row p{font-size:12px}.table-wrap{margin:14px 0}table{font-size:12px}td,th{padding:9px}th{font-size:11px}.refs li{font-size:12px;grid-template-columns:24px 1fr;gap:5px}.refs small{font-size:10px}.discussion{padding:17px}.discussion .lead{font-size:14px}.presenting .shell{padding:12px 12px 85px}.presenting .hero{min-height:auto}.presenting .chapter{padding:22px 18px 80px}.present-controls{bottom:12px;max-width:96vw;width:max-content}.footer{font-size:10px;gap:5px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+    @media print{@page{size:A4;margin:13mm}html{scroll-behavior:auto}body{background:#fff;color:#182235;font-size:9.5pt;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact}.layout,.presenting .layout{display:block;max-width:none}.rail,.present-controls,.study-switch,.budget-inputs,.skip,.print-hide{display:none!important}.shell,.presenting .shell{padding:0}.hero,.presenting .hero{padding:24px;border-radius:16px;box-shadow:none;margin-bottom:18px;min-height:0;break-inside:avoid}.hero h1{font-size:28px}.hero .eyebrow{font-size:9px}.hero .intro{font-size:11px}.hero-title-en{font-size:8px}.hero-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}.hero-stat{padding:10px;border-radius:9px}.hero-stat b{font-size:15px}.hero-stat span{font-size:9px}.hero-bottom{font-size:8px;flex-direction:row;margin-top:15px;padding-top:10px}.container{padding:0}section.chapter,.presenting .chapter{margin:16px 0;padding:20px;border-radius:12px;box-shadow:none;min-height:0;break-before:auto;break-inside:auto}.section-head{margin-bottom:13px;break-after:avoid}h2{font-size:21px}h3{font-size:15px}h4{font-size:12px}.section-desc{font-size:11px;margin-top:8px}.thesis{font-size:12px;padding:12px}.notice{font-size:10px;padding:11px;margin:12px 0}.grid-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.panel{padding:12px;border-radius:10px;break-inside:avoid}.panel h3{font-size:14px}.panel p,.panel li{font-size:10px}.panel .index{font-size:8px;padding:3px 6px}.table-wrap{overflow:visible;margin:12px 0}table{font-size:9px;line-height:1.6}th{font-size:9px;white-space:normal}td,th{padding:7px}td small{font-size:8px}thead{display:table-header-group}tr{break-inside:avoid}.table-note{font-size:9px}.subhead{font-size:15px;margin:20px 0 10px;break-after:avoid}.question-row{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);gap:10px;break-inside:avoid}.question-row>p{grid-column:auto}.question-row p{font-size:10px}.qid{font-size:9px;height:27px}.small-label{font-size:8px}.method{padding:14px;border-radius:12px;break-inside:avoid}.flow-label{font-size:8px;margin-bottom:8px}.source-row,.output-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.flow-node{font-size:9px;padding:9px;border-radius:9px}.flow-node b{font-size:11px}.flow-arrow-down{font-size:18px;margin:7px 0}.loop{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.loop-step{padding:10px;border-radius:9px}.loop-step .num{font-size:7px;margin-bottom:6px}.loop-step h4{font-size:11px}.loop-step p{font-size:9px}.loop-step:not(:last-child):after{content:"→";right:-10px;top:45%;bottom:auto;transform:none;font-size:13px}.loop-step:nth-child(2):after{display:block}.loop-return,.method-bottom{font-size:9px;margin-top:10px;padding-top:8px}.formula{font-size:14px;padding:12px}.schema{font-size:9px;padding:12px}.study-display{grid-template-columns:1fr 1fr;break-inside:avoid}.study-visual{min-height:180px;padding:20px}.study-copy{padding:17px}.study-copy p{font-size:10px}.view-controls{font-size:7px;bottom:10px;left:12px;right:12px}.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.metric{padding:12px;break-inside:avoid}.metric strong{font-size:11px}.metric p{font-size:9px}.metric .metric-no{font-size:8px}.budget{padding:15px;break-inside:avoid}.budget-output{grid-template-columns:repeat(3,minmax(0,1fr));border:0;margin:0;padding:0}.budget-output>div{display:block}.budget-output strong{font-size:20px}.budget-output span{font-size:9px}.status-list li{font-size:10px}.status-list small{font-size:9px}.timeline{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.timeline-item{padding:12px;break-inside:avoid}.timeline-time{font-size:9px}.timeline-time strong{font-size:10px}.timeline-item h4{font-size:12px}.timeline-item p{font-size:9px}.milestone{font-size:8px}.venue{padding:15px;break-inside:avoid}.venue h3{font-size:17px}.venue p{font-size:10px}.venue .deadline{font-size:9px}.pill{font-size:8px}.discussion{padding:15px;break-inside:avoid}.discussion .lead{font-size:11px}.refs{grid-template-columns:1fr}.refs li{font-size:9px;break-inside:avoid;padding:9px 0}.refs li:before{font-size:9px}.refs small{font-size:8px}details{break-inside:avoid;padding:0 12px}summary{font-size:10px;padding:10px 0}details .detail-body{font-size:9px;padding-bottom:12px}.footer{font-size:8px;padding-top:15px}.cite{font-size:8px}.screenreader{display:none}}
+
+    .sbdd-pipeline{list-style:none;padding:0;margin:18px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;counter-reset:sbdd}.sbdd-pipeline li{position:relative;counter-increment:sbdd;border:1px solid var(--line);border-radius:13px;background:#f8fafc;padding:16px 16px 16px 53px;min-width:0}.sbdd-pipeline li:before{content:counter(sbdd,decimal-leading-zero);position:absolute;left:14px;top:17px;font-size:12px;font-weight:800;color:#667085}.sbdd-pipeline h4{font-size:15px;margin:0 0 7px}.sbdd-pipeline p{font-size:13px;line-height:1.8;margin:0;color:#475467}.sbdd-pipeline .sbdd-focus{background:#effaf6;border-color:#8ccfbd}.sbdd-pipeline .sbdd-focus:before,.sbdd-pipeline .sbdd-focus h4{color:#08705f}.sbdd-pipeline li:last-child{grid-column:1/-1}.sbdd-loop{font-size:13px;line-height:1.8;padding:12px 16px;border:1px dashed #bdcfe6;border-radius:12px;color:#174a78;background:#f4f8ff}.sbdd-scope{margin-top:15px}
+    @media(max-width:650px){.sbdd-pipeline{grid-template-columns:1fr}.sbdd-pipeline li{padding:15px 14px 15px 48px}.sbdd-pipeline p,.sbdd-loop{font-size:12px}}
+    @media print{.sbdd-pipeline{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sbdd-pipeline li{padding:11px 11px 11px 39px;break-inside:avoid}.sbdd-pipeline li:before{left:11px;top:12px;font-size:9px}.sbdd-pipeline h4{font-size:11px}.sbdd-pipeline p,.sbdd-loop{font-size:9px}.sbdd-loop{padding:9px 12px;break-inside:avoid}}
+#crossdocked-details .breadcrumbs{font-size:12px;color:#667085;margin:0 0 18px}
+#crossdocked-details .breadcrumbs a{color:#2457a6}
+#crossdocked-details .hero h1{font-size:35px}
+#crossdocked-details .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+#crossdocked-details .hero-actions a{color:#fff;border:1px solid #ffffff66;border-radius:9px;padding:9px 13px;font-size:12px;text-decoration:none}
+#crossdocked-details .hero-actions a:hover{background:#ffffff20}
+#crossdocked-details .legend{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+#crossdocked-details .badge{display:inline-block;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;background:#eaf1ff;color:#2457a6}
+#crossdocked-details .badge.done{background:#e6f7f3;color:#087567}
+#crossdocked-details .badge.plan{background:#fff1e2;color:#9b570f}
+#crossdocked-details .badge.fail{background:#fff0ee;color:#a63028}
+#crossdocked-details .route{margin:17px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#crossdocked-details .route>div{padding:17px;border:1px solid var(--line);border-radius:13px;background:#f8fafc;position:relative;min-width:0}
+#crossdocked-details .route>div:not(:last-child):after{content:'→';position:absolute;right:-13px;top:40%;color:#7c91a8;font-size:18px}
+#crossdocked-details .route b{display:block;font-size:15px;color:#174a78;margin:5px 0 8px}
+#crossdocked-details .route p{font-size:13px;margin:0}
+#crossdocked-details .route .focus{background:#effaf6;border-color:#a7d9c9}
+#crossdocked-details .route small{font-size:10px;font-weight:750;color:#667085}
+#crossdocked-details .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+#crossdocked-details .controls label{font-size:13px;font-weight:650}
+#crossdocked-details .controls input,#crossdocked-details .controls select{font:inherit;font-size:13px;border:1px solid #cbd7e6;border-radius:8px;background:#fff;padding:9px 11px;max-width:100%;min-width:0}
+#crossdocked-details .controls input{flex:1;min-width:120px}
+#crossdocked-details .controls button{font-size:12px;padding:8px 12px}
+#crossdocked-details .controls button:disabled{opacity:.4;cursor:default}
+#crossdocked-details .controls output{font-size:12px;color:#526071}
+#crossdocked-details .inventory-table{min-width:660px}
+#crossdocked-details .inventory-table code{font-size:10px;overflow-wrap:anywhere}
+#crossdocked-details .inventory-table td{vertical-align:top}
+#crossdocked-details .file-id{overflow-wrap:anywhere;word-break:break-word}
+#crossdocked-details .mono{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+#crossdocked-details .baseline-table{font-variant-numeric:tabular-nums;min-width:660px}
+#crossdocked-details .baseline-table td:not(:first-child),#crossdocked-details .baseline-table th:not(:first-child){text-align:right;white-space:nowrap}
+#crossdocked-details .baseline-table .reference-row{background:#f8fafc;color:#526071}
+#crossdocked-details .baseline-table .selected-row{background:#effaf6}
+#crossdocked-details .baseline-table caption{text-align:left;margin:0 0 11px;color:#475467;font-size:12px}
+#crossdocked-details .stat-label{color:#174a78;font-weight:700}
+#crossdocked-details .protocol{list-style:none;margin:17px 0;padding:0;counter-reset:protocol}
+#crossdocked-details .protocol>li{counter-increment:protocol;position:relative;padding:18px 18px 18px 59px;border:1px solid var(--line);border-radius:13px;margin:0 0 12px;background:#fbfcfe}
+#crossdocked-details .protocol>li:before{content:counter(protocol,decimal-leading-zero);position:absolute;left:17px;top:19px;color:#2457a6;font-size:13px;font-weight:800}
+#crossdocked-details .protocol h4{font-size:16px;margin:0 0 8px}
+#crossdocked-details .protocol p{font-size:13px;margin:0;line-height:1.85}
+#crossdocked-details .deliverable{display:block;color:#087567;font-size:12px;margin-top:8px}
+#crossdocked-details .branch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0}
+#crossdocked-details .branch{border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;padding:17px;min-width:0}
+#crossdocked-details .branch:nth-child(2){border-top-color:var(--purple)}
+#crossdocked-details .branch:nth-child(3){border-top-color:var(--teal)}
+#crossdocked-details .branch b{display:block;margin-bottom:8px}
+#crossdocked-details .branch p{font-size:13px;margin:0}
+#crossdocked-details .budget-summary{padding:15px 18px;border:1px solid #b8e2d6;border-radius:12px;background:#effaf6;color:#08705f}
+#crossdocked-details .budget-summary strong{font-size:23px;font-variant-numeric:tabular-nums}
+#crossdocked-details .example{border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+#crossdocked-details .example[hidden]{display:none}
+#crossdocked-details .example-images{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#crossdocked-details .example figure{margin:0;min-width:0}
+#crossdocked-details .example img{display:block;width:100%;height:auto;border:1px solid #e3e9f2;border-radius:10px;background:#f8fafc}
+#crossdocked-details .example figcaption{font-size:11px;color:#667085;line-height:1.7;margin-top:7px}
+#crossdocked-details .example h3{font-size:21px;margin:5px 0 13px}
+#crossdocked-details .example .facts{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+#crossdocked-details .example p{font-size:13px}
+#crossdocked-details .artifact-links{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:14px 0 0}
+#crossdocked-details .micro{font-size:12px;color:#667085}
+#crossdocked-details .readout{padding:13px 15px;border-left:3px solid var(--teal);background:#f3fbf8;margin:14px 0;border-radius:0 9px 9px 0}
+#crossdocked-details .readout.fail{border-color:#bd5041;background:#fff7f5}
+#crossdocked-details .coverage-table{min-width:660px}
+#crossdocked-details a:focus-visible,#crossdocked-details button:focus-visible,#crossdocked-details input:focus-visible,#crossdocked-details select:focus-visible{outline:3px solid #6ca0ef;outline-offset:3px}
+#crossdocked-details .no-js-note{display:none}
+#crossdocked-details .print-only{display:none}
+#crossdocked-details #cd-inventory-empty{font-size:13px;color:#667085;text-align:center;padding:14px}
+#crossdocked-details [hidden]{display:none!important}
+@media(max-width:950px){#crossdocked-details .hero h1{font-size:31px}
+#crossdocked-details .route{grid-template-columns:1fr}
+#crossdocked-details .route>div:not(:last-child):after{content:'↓';right:50%;top:auto;bottom:-17px;font-size:16px}
+#crossdocked-details .branch-grid{grid-template-columns:1fr}}
+@media(max-width:650px){#crossdocked-details .hero h1{font-size:25px;overflow-wrap:anywhere}
+#crossdocked-details .example-images{grid-template-columns:1fr}
+#crossdocked-details .example{padding:15px}
+#crossdocked-details .example h3{font-size:19px}
+#crossdocked-details .protocol>li{padding:15px 14px 15px 46px}
+#crossdocked-details .protocol>li:before{left:12px;top:17px}
+#crossdocked-details .controls{gap:8px}
+#crossdocked-details .controls label{width:100%}
+#crossdocked-details .hero-actions a{font-size:11px}
+#crossdocked-details .route p,#crossdocked-details .protocol p{font-size:12px}}
+@media print{#crossdocked-details .breadcrumbs,#crossdocked-details .hero-actions,#crossdocked-details .controls,#crossdocked-details .inventory-interactive,#crossdocked-details .print-hide{display:none!important}
+#crossdocked-details .print-only{display:block}
+#crossdocked-details .hero h1{font-size:27px}
+#crossdocked-details .route{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#crossdocked-details .route>div{padding:10px;break-inside:avoid}
+#crossdocked-details .route>div:not(:last-child):after{content:'→';right:-10px;top:40%;bottom:auto}
+#crossdocked-details .route b{font-size:11px}
+#crossdocked-details .route p,#crossdocked-details .protocol p,#crossdocked-details .branch p,#crossdocked-details .example p{font-size:9px}
+#crossdocked-details .route small{font-size:8px}
+#crossdocked-details .badge{font-size:8px}
+#crossdocked-details .protocol>li{break-inside:avoid;padding:12px 12px 12px 40px;margin-bottom:8px}
+#crossdocked-details .protocol>li:before{left:12px;top:12px;font-size:9px}
+#crossdocked-details .protocol h4{font-size:12px}
+#crossdocked-details .deliverable{font-size:9px}
+#crossdocked-details .branch-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#crossdocked-details .branch{padding:11px;break-inside:avoid}
+#crossdocked-details .baseline-table,#crossdocked-details .coverage-table{min-width:0}
+#crossdocked-details .baseline-table th{white-space:normal!important}
+#crossdocked-details .example,#crossdocked-details .example[hidden]{display:block!important;padding:14px;break-inside:avoid}
+#crossdocked-details .example-images{grid-template-columns:1fr 1fr}
+#crossdocked-details .example h3{font-size:16px}
+#crossdocked-details .example figcaption,#crossdocked-details .micro,#crossdocked-details .artifact-links{font-size:8px}
+#crossdocked-details .example img{max-height:185px;object-fit:contain}
+#crossdocked-details .example .facts{margin:9px 0}
+#crossdocked-details .readout{margin:9px 0;padding:9px 11px}
+#crossdocked-details .budget-summary{font-size:10px}
+#crossdocked-details .budget-summary strong{font-size:16px}
+#crossdocked-details .refs li{break-inside:avoid}
+#crossdocked-details .table-note{font-size:9px}}
+    #crossdocked-details{margin:20px 0;padding:0;border:1px solid #bfd4ef;border-radius:14px;background:#fff;scroll-margin-top:22px}
+    #crossdocked-details>summary{padding:18px 20px;font-size:16px;font-weight:750;line-height:1.7;color:#174a78;background:#f4f8ff;border-radius:14px;cursor:pointer}
+    #crossdocked-details[open]>summary{border-radius:14px 14px 0 0;border-bottom:1px solid #d8e5f5}
+    #crossdocked-details>summary small{display:block;margin:5px 0 0 19px;font-size:12px;font-weight:400;color:#526b85}
+    #crossdocked-details .crossdocked-content{padding:8px 20px 20px}
+    #crossdocked-details .cross-nav{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 20px}
+    #crossdocked-details .cross-nav a{font-size:11px;text-decoration:none;border:1px solid #d6e3f3;border-radius:7px;padding:6px 9px;background:#f8fafc}
+    #crossdocked-details .cross-section{padding:22px 0 6px;border-top:1px solid var(--line);margin-top:16px;scroll-margin-top:20px}
+    #crossdocked-details .cross-section .section-head h3{font-size:22px;line-height:1.5}
+    #crossdocked-details .cross-section .section-desc{font-size:14px;margin-top:9px}
+    #crossdocked-details .subhead{font-size:18px}
+    #crossdocked-details .example h4{font-size:20px;margin:5px 0 13px}
+    #crossdocked-details .cross-section p{line-height:1.85}
+    @media(max-width:650px){#crossdocked-details>summary{padding:15px;font-size:15px}#crossdocked-details>summary small{font-size:11px;margin-left:0}#crossdocked-details .crossdocked-content{padding:5px 12px 15px}#crossdocked-details .cross-section .section-head h3{font-size:20px}#crossdocked-details .cross-section .section-desc{font-size:13px}#crossdocked-details .example h4{font-size:18px}#crossdocked-details .cross-nav{gap:6px}#crossdocked-details .cross-nav a{font-size:10px}}
+    @media print{#crossdocked-details{break-inside:auto;padding:0;border-color:#d8e0eb}#crossdocked-details>summary{font-size:13px;padding:12px}#crossdocked-details .crossdocked-content{padding:0 12px 12px}#crossdocked-details .cross-section{padding-top:14px;margin-top:12px;break-inside:auto}#crossdocked-details .cross-section .section-head h3{font-size:15px}#crossdocked-details .cross-section .section-desc{font-size:10px}#crossdocked-details .cross-nav{display:none}#crossdocked-details .subhead{font-size:12px}#crossdocked-details .example h4{font-size:14px}#crossdocked-details .cross-section>p{font-size:10px}}
+
+
+    :is(#benchmark-summary,#related-summary){table-layout:fixed}
+    :is(#benchmark-summary,#related-summary)>tbody>tr>td{overflow-wrap:anywhere}
+    .benchmark-toggle{border:0;background:transparent;padding:0;color:#2563c9;font:inherit;font-weight:750;text-align:left;line-height:1.8;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+    .benchmark-toggle:hover{text-decoration:underline}
+    .benchmark-toggle:focus-visible{outline:3px solid #6ca0ef;outline-offset:4px;border-radius:3px}
+    .benchmark-inline-row[hidden]{display:none}
+    :is(#benchmark-summary,#related-summary)>tbody>.benchmark-inline-row>td{padding:0;font-weight:400;background:#fff;border-bottom:1px solid var(--line)}
+    :is(#benchmark-summary,#related-summary) .benchmark-details{margin:0;padding:0;border:0;border-radius:0;scroll-margin-top:22px}
+    :is(#benchmark-summary,#related-summary) .benchmark-details>summary{border-radius:0}
+    .benchmark-content{padding:8px 20px 20px}
+    .benchmark-content .subhead{font-size:18px}
+    @media(max-width:650px){.benchmark-content{padding:5px 12px 15px}}
+    @media print{:is(#benchmark-summary,#related-summary),:is(#benchmark-summary,#related-summary)>tbody{display:block;width:100%}:is(#benchmark-summary,#related-summary)>thead{display:block}:is(#benchmark-summary,#related-summary)>thead>tr,:is(#benchmark-summary,#related-summary)>tbody>tr{display:grid;grid-template-columns:32% 68%}:is(#benchmark-summary,#related-summary)>thead>tr>th,:is(#benchmark-summary,#related-summary)>tbody>tr>td{display:block;width:auto!important}:is(#benchmark-summary,#related-summary)>tbody>.benchmark-inline-row{display:block;break-inside:auto}:is(#benchmark-summary,#related-summary)>tbody>.benchmark-inline-row>td{display:block;break-inside:auto}.benchmark-toggle{color:#174a78}.benchmark-toggle [aria-hidden]{display:none}}
+    #crossdocked-details #cd-task{border-top:0;padding-top:0;margin-top:0}
+    .molhands-flow{margin:18px 0 24px;border:1px solid #dce6f5;border-radius:16px;overflow:hidden;background:#fbfcff}
+    .molhands-flow-scroll{overflow-x:auto;outline-offset:-3px}
+    .molhands-flow svg{display:block;width:100%;min-width:700px;height:auto}
+    .molhands-flow figcaption{padding:13px 18px;border-top:1px solid #dce6f5;color:#526579;font-size:12px;line-height:1.8}
+    .molhands-flow figcaption a{display:inline-block;margin-left:12px;font-weight:650}
+    @media print{.molhands-flow{break-inside:avoid}.molhands-flow svg{min-width:0}.molhands-flow figcaption a{display:none}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#overview">跳到正文</a>
+<div class="layout">
+<aside class="rail" aria-label="报告导航">
+  <a class="brand" href="#cover">Mol<span>Hands</span> <small>v1.4</small></a>
+  <div class="rail-sub">通用模型直接做 SBDD<br>研究问题、方法与可执行评测方案</div>
+  <nav>
+    <a href="#overview"><span>1.</span>研究问题</a>
+    <a href="#related"><span>2.</span>现有工作</a>
+    <a href="#method"><span>3.</span>方法</a>
+    <a href="#benchmarks"><span>4.</span>数据与 Benchmark</a>
+    <a href="#experiments"><span>5.</span>方法验证</a>
+  </nav>
+  <div class="aside-note"><strong>核心检验：</strong><br>显式空间目标与受约束的原位编辑，能否提高联合合格产出？共享工具、匹配预算，检验模型决策是否带来额外价值。</div>
+  <div class="rail-bottom">
+    <progress id="read-progress" max="100" value="0" aria-label="阅读进度"></progress>
+    <div class="version"><span>BLUEPRINT v1.4</span><span>2026.11.12</span></div>
+    <button type="button" id="present-btn">进入汇报模式 ↗</button>
+    <button type="button" id="print-btn">打印 / 导出 PDF</button>
+  </div>
+</aside>
+<main class="shell" id="main">
+  <header class="hero" id="cover">
+    <div class="eyebrow">SBDD Research Blueprint · November 2026</div>
+    <h1>MolHands：让通用 LLM<br class="hero-break">直接做基于蛋白质结构的药物设计</h1>
+    <p class="intro">利用蛋白质三维结构，由通用模型自主决定候选分子的组成、连接和空间位置，再通过 PyMOL 观察、构建与修改。</p>
+  </header>
+  <noscript><div class="noscript">正文和来源可离线阅读；汇报模式需要启用 JavaScript。</div></noscript>
+  <div class="container">
+    <section class="chapter" id="overview" aria-labelledby="overview-title">
+      <div class="section-head"><span class="section-num">01 /</span><div><div class="eyebrow">Structure-based drug design</div><h2 id="overview-title">1. 研究问题</h2><p class="section-desc">SBDD（Structure-Based Drug Design）指基于蛋白质三维结构的药物设计。本项目聚焦其中的候选小分子设计：让通用模型自主决定分子的组成、连接和空间结构。</p></div></div>
+      <div class="notice green">蛋白质具有复杂的三维结构，其中能与小分子结合的区域称为<strong>结合口袋</strong>；与蛋白结合的分子称为<strong>配体</strong>。我们给模型蛋白结构和口袋位置，让它决定“用什么原子、怎样连接、放在哪里”。输出是候选分子。</div>
+      <h3 class="subhead">SBDD 的核心难点</h3>
+      <div class="grid-3">
+        <article class="panel"><span class="index">01 / 结构与位置</span><h4>同时设计分子的连接和三维形状</h4><p>从计算机的角度，分子可以看成带三维坐标的图：原子是节点，化学键是边。选择哪些原子、怎样连接、放在哪里，彼此会相互影响，需要同时搜索离散结构与连续坐标，并满足化学规则。<a class="cite" href="https://arxiv.org/abs/2210.13695" target="_blank" rel="noopener noreferrer">[分子生成问题]</a></p></article>
+        <article class="panel"><span class="index">02 / 相互作用</span><h4>在会变化的口袋中形成有利接触</h4><p>形状能放进口袋，只是起点。原子之间还存在吸引与排斥；蛋白和分子都能改变形状，水分子、离子和带电状态也会影响结合。单张三维结构只能提供其中一种状态的信息。<a class="cite" href="https://autodock-vina.readthedocs.io/en/latest/faq.html" target="_blank" rel="noopener noreferrer">[结构与评分因素]</a></p></article>
+        <article class="panel"><span class="index">03 / 多目标取舍</span><h4>让多个要求同时成立</h4><p>候选既要有利于结合目标，又要有合适的分子性质，并且能够合成。例如，增加一个基团可能改善口袋接触，却降低水溶性；设计需要在多个要求之间反复取舍。<a class="cite" href="https://pubmed.ncbi.nlm.nih.gov/28256516/" target="_blank" rel="noopener noreferrer">[分子性质]</a></p></article>
+      </div>
+      <h3 class="subhead">设计时需要注意什么？</h3>
+      <div class="table-wrap"><table><thead><tr><th style="width:24%">需要考虑的方面</th><th>为什么影响设计？</th></tr></thead><tbody>
+        <tr><td>蛋白结构与口袋是否可靠</td><td>缺失的原子、不同的蛋白形状和带电状态，都可能改变设计依据；口袋中的水分子、金属离子也可能参与结合，需要结合具体体系判断是否保留。<a class="cite" href="https://autodock-vina.readthedocs.io/en/latest/docking_basic.html" target="_blank" rel="noopener noreferrer">[结构准备]</a></td></tr>
+        <tr><td>分子本身是否合理</td><td>原子的连接数量、键的长度和夹角需要符合化学规律，分子内部以及分子与蛋白之间也不能严重重叠；能在屏幕上画出来，并不代表结构在物理上合理。<a class="cite" href="https://arxiv.org/abs/2308.05777" target="_blank" rel="noopener noreferrer">[三维结构检查]</a></td></tr>
+        <tr><td>结合能力与选择性</td><td>既要关注与目标蛋白结合的能力，也要关注是否会结合其他不希望作用的蛋白，这称为“选择性”；两者需要分别评价。<a class="cite" href="https://arxiv.org/abs/2210.13695" target="_blank" rel="noopener noreferrer">[设计目标]</a></td></tr>
+        <tr><td>分子性质与合成可行性</td><td>还需考虑能否溶解、到达作用部位、在体内保持足够时间，以及潜在毒性和能否实际制备；早期可用计算指标筛选，具体合成路线和实验测量再进一步确认。<a class="cite" href="https://pubmed.ncbi.nlm.nih.gov/28256516/" target="_blank" rel="noopener noreferrer">[性质预测]</a><a class="cite" href="https://pubmed.ncbi.nlm.nih.gov/28961788/" target="_blank" rel="noopener noreferrer">[性质与毒性筛选]</a></td></tr>
+        <tr><td>怎样理解计算评分</td><td>对接等工具的分数用于辅助候选排序，是对真实结合过程的近似；评分改善是否带来更强结合、预期功能或药效，需要相应实验验证。<a class="cite" href="https://autodock-vina.readthedocs.io/en/latest/faq.html" target="_blank" rel="noopener noreferrer">[评分的适用范围]</a></td></tr>
+      </tbody></table></div>
+      <h3 class="subhead">背景：SBDD 通常怎样完成一次设计？</h3>
+      <p>基于结构的药物设计从蛋白的三维结构出发，提出候选分子，通过计算检查、评价和实验验证不断改进设计。下面用七个步骤说明常见流程。<strong>MolHands 的当前目标覆盖第 3–5 步和第 6 步的基础筛选，由通用模型根据检查与评分反馈反复修改候选。</strong><a class="cite" href="https://www.nature.com/articles/s44386-024-00001-2" target="_blank" rel="noopener noreferrer">[SBDD 流程]</a></p>
+      <ol class="sbdd-pipeline" aria-label="SBDD 的七步流程；MolHands 聚焦第 3–5 步及第 6 步的基础筛选，形成反馈驱动的设计闭环">
+        <li><h4>明确靶点与设计目标</h4><p><strong>要解决什么生物问题？</strong>确定目标蛋白、希望抑制或激活的功能，以及需要避开的相近蛋白。确认靶点与疾病的关系，并选择有研究依据的结合口袋。</p></li>
+        <li><h4>准备蛋白结构与结合口袋</h4><p><strong>给设计提供可靠的三维环境。</strong>选择合适的实验结构或预测结构，检查缺失原子、蛋白构象、加氢与质子化状态，并判断哪些水分子、金属离子和辅因子应保留。记录口袋位置与可设计范围。<a class="cite" href="https://autodock-vina.readthedocs.io/en/latest/docking_basic.html" target="_blank" rel="noopener noreferrer">[结构准备]</a></p></li>
+        <li class="sbdd-focus"><h4>提出候选并构建三维结构 · 模型设计</h4><p><strong>决定“是什么分子、放在哪里”。</strong>通用模型依据蛋白口袋选择原子、基团、连接方式和空间位置，通过工具构建候选。可从头设计，也可沿给定片段生长；收到后续检查和评价结果后，由模型决定如何修改。</p></li>
+        <li class="sbdd-focus"><h4>检查化学与三维结构质量 · 质检反馈</h4><p><strong>检查候选是否合理，并定位问题。</strong>调用工具检查原子和化学键、键长键角、分子内部碰撞，以及是否与蛋白严重重叠；片段任务还需检查固定部分是否被改变。将问题反馈给模型，由它修正后再检查。<a class="cite" href="https://github.com/maabuu/posebusters" target="_blank" rel="noopener noreferrer">[几何检查]</a></p></li>
+        <li class="sbdd-focus"><h4>评价与口袋的匹配程度 · 评分反馈</h4><p><strong>为下一轮修改提供依据。</strong>调用工具分析候选与蛋白的相互作用并计算评分，将结果交给模型，帮助它决定保留哪些部分、修改哪些部分。原始摆放、局部优化和重新对接的结果分别评价，区分模型设计与外部姿势搜索的贡献。<a class="cite" href="https://autodock-vina.readthedocs.io/en/latest/docking_python.html" target="_blank" rel="noopener noreferrer">[评分与对接]</a></p></li>
+        <li class="sbdd-focus"><h4>综合分子性质与合成难易 · 基础筛选</h4><p><strong>综合多个方面选择和改进候选。</strong>MolHands 先纳入基础分子性质和合成难易的估计指标，将结果反馈给模型进行取舍。完整药物开发还需评估吸收、分布、代谢、排泄和毒性（ADMET），并制定具体合成路线；这些作为后续扩展。</p></li>
+        <li><h4>合成／购买 → 实验验证 → 下一轮设计</h4><p><strong>让真实测量检验设计假设。</strong>计算筛选后，进一步合成或购买候选，验证是否结合目标、是否改变目标功能，以及在细胞中的作用、选择性与结果重复性。实验反馈可用于下一轮设计；真实结合与药效需要这一阶段的证据。<a class="cite" href="https://www.nature.com/articles/s44386-024-00001-2" target="_blank" rel="noopener noreferrer">[设计—合成—测试循环]</a></p></li>
+      </ol>
+      <div class="sbdd-loop"><strong>MolHands 的计算设计闭环：</strong>设计与构建（03）→ 结构质检（04）→ 口袋评价（05）→ 基础性质筛选（06）→ 将反馈交给模型，返回设计与修改（03）。发现结构问题时，可先返回修改，再继续评价。<br><strong>后续实验验证：</strong>从计算筛选出的候选进入合成／购买与实验（07），依据真实测量结果开展下一轮设计。</div>
+      <div class="grid-2 sbdd-scope">
+        <article class="panel dark"><span class="index">DESIGN LOOP / STEPS 03–06</span><h4>MolHands 当前覆盖什么？</h4><p>输入准备好的蛋白口袋，以及任务允许的起始片段；模型反复设计、查看检查与评分结果、修改候选。当前覆盖第 3–5 步及第 6 步的基础筛选，在设定轮次或预算内输出候选结构及其评价结果。</p></article>
+        <article class="panel"><span class="index">DESIGN DECISIONS &amp; TOOL FEEDBACK</span><h4>模型与工具怎样分工？</h4><p>LLM 负责提出设计、理解反馈和选择修改动作；PyMOL 提供三维观察与操作环境，专业计算工具负责质检、评分与性质评价。形成“模型设计 → 工具评价 → 模型修正”的工作方式。</p></article>
+      </div>
+    </section>
+    <section class="chapter" id="related" aria-labelledby="related-title">
+      <div class="section-head"><span class="section-num">02 /</span><div><div class="eyebrow">Prior art &amp; remaining questions</div><h2 id="related-title">2. 现有工作</h2></div></div>
+      <p><strong>分类概括：</strong>已有工作包括<strong>调用专用分子生成模型</strong>的协作设计（CIDD）、<strong>由 LLM 生成 SMILES 或编辑分子图，再由工具得到三维结构</strong>的药物设计（MolecureAI、ToolMol、AutoLeadDesign），以及<strong>主要面向通用三维分子建模与结构分析</strong>的工作（El Agente Estructural、Agentic PyMOL），最后一类尚未展示蛋白口袋条件下的候选药物设计评测。</p>
+      <div class="table-wrap"><table id="related-summary"><thead><tr><th style="width:28%">工作 / 核验版本</th><th>已经做了什么</th></tr></thead><tbody>
+        <tr><td>El Agente Estructural<small>2026-02 · 预印本 · 三维分子编辑</small></td><td>提出结合视觉语言模型（VLM）与专业化学工具的智能体，<strong>直接在三维空间中构建、编辑和操作分子结构</strong>。通过 PyMOL 观察结构，由几何编辑工具执行修改。研究重点是通用分子结构建模，案例涵盖有机分子、金属配合物与反应结构；文中未展示蛋白口袋条件下的药物候选设计评测。<a class="cite" href="https://arxiv.org/html/2602.04849v1" target="_blank" rel="noopener noreferrer">[来源]</a></td></tr>
+        <tr><td><button type="button" class="benchmark-toggle" id="molecureai-toggle" aria-expanded="false" aria-controls="molecureai-details">MolecureAI <span aria-hidden="true" id="molecureai-toggle-arrow">↓</span></button><small>2026-09 · Frontiers in Pharmacology</small></td><td>提出一个<strong>闭环药物设计 Agent 框架</strong>，整合已知活性化合物数据、化学计算工具与历史设计记忆，让 LLM 反复生成、筛选和优化候选分子。LLM 以 SMILES 提出分子结构，系统通过对接搜索三维结合姿势，并将性质、ADMET 和 PyMOL 姿势分析反馈用于后续设计。<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13658513/" target="_blank" rel="noopener noreferrer">[来源]</a></td></tr>
+        <tr class="benchmark-inline-row" id="molecureai-inline-row" hidden><td colspan="2">
+          <details id="molecureai-details" class="benchmark-details" aria-labelledby="molecureai-toggle">
+            <summary hidden>MolecureAI 的 LLM 分子生成方法</summary>
+            <div class="benchmark-content">
+              <h4 class="subhead">它的贡献主要在哪里？</h4>
+              <p><strong>核心贡献是以现成 LLM 为基础，构建自动化的候选分子设计与优化框架。</strong>改善候选质量是这套框架希望实现并通过实验检验的效果，可以分三个层面理解：</p>
+              <div class="table-wrap"><table><thead><tr><th style="width:25%">层面</th><th>贡献与证据怎样区分？</th></tr></thead><tbody>
+                <tr><td>流程层面</td><td><strong>论文的主要贡献。</strong>把已有化合物检索、设计策略选择、LLM 生成、计算评价、筛选和下一轮修改组织成自动化闭环。</td></tr>
+                <tr><td>生成模型层面</td><td>使用现成的通用 LLM，通过参考分子、约束和历史反馈引导每轮生成；没有提出并训练新的分子生成模型。</td></tr>
+                <tr><td>最终候选质量</td><td>尝试通过反馈改善后续生成，同时通过筛选排除较差候选。解读效果时需区分“生成得更好”与“筛得更严格”；现有结果主要比较筛选后的候选，尚不能据此认定 LLM 自身的化学能力得到提升。</td></tr>
+              </tbody></table></div>
+              <p><strong>“选择靶点”与“选择策略”：</strong>系统主要解析用户提出的目标并检索相关资料；自主选择的重点是片段探索、先导优化或药物重定位等设计策略。其贡献不应概括为“从疾病出发自主发现并验证新的药物靶点”。<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13658513/" target="_blank" rel="noopener noreferrer">[原论文 §2.1–2.3、§3.2]</a></p>
+              <h4 class="subhead">它怎样用 LLM 生成分子？</h4>
+              <p>系统先从 ChEMBL / PubChem 检索已知活性分子，确定设计策略与起点；随后由<strong>通用推理 LLM 根据每轮设计上下文输出 SMILES</strong>，即用字符串描述候选分子的原子和连接关系。<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13658513/" target="_blank" rel="noopener noreferrer">[原论文 §2.1–2.3]</a></p>
+              <div class="sbdd-loop">准备参考与约束 → LLM 提出分子 → 工具检查与评分 → 更新参考与约束 → 下一轮生成</div>
+              <h4 class="subhead">每一轮给 LLM 哪些信息？</h4>
+              <div class="table-wrap"><table><thead><tr><th style="width:25%">输入信息</th><th>在生成中起什么作用？</th></tr></thead><tbody>
+                <tr><td>设计策略</td><td>说明这一轮采用片段探索、先导优化还是药物重定位。</td></tr>
+                <tr><td>设计锚点</td><td>提供当前参考分子或片段，作为修改起点。</td></tr>
+                <tr><td>历史经验</td><td>检索已有结构及其评价，提供成功和失败的经验。</td></tr>
+                <tr><td>避免的结构</td><td>列出此前发现的问题基团与禁止使用的子结构。</td></tr>
+                <tr><td>性质目标</td><td>规定针对目标设定的分子性质范围。</td></tr>
+              </tbody></table></div>
+              <h4 class="subhead">生成以后，怎样继续改进？</h4>
+              <ol>
+                <li><strong>检查输出：</strong>RDKit 检查并规范化 SMILES，无效结构不进入后续评价。</li>
+                <li><strong>调用工具评价：</strong>依次检查理化性质、ADMET／代谢风险、对接与姿势质量；某一阶段失败，就停止后续评价。</li>
+                <li><strong>决定下一轮：</strong>候选被分为推进、修复或丢弃；规划器选择新的参考分子，更新成功／失败记录与禁用结构，再次调用 LLM。带有单一可纠正结构缺陷的候选可获得一次修复调用。</li>
+              </ol>
+              <p class="table-note">LLM 提出分子结构，外部工具负责检查、对接和评价；三维结合姿势通过对接搜索获得。<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13658513/" target="_blank" rel="noopener noreferrer">[原论文 §2.3–2.6]</a></p>
+              <div class="notice green"><strong>帮助理解的提示示意（非论文原始 Prompt）：</strong>“围绕当前参考分子提出新候选，满足本轮性质范围，避开已标记的问题基团；参考上一轮评价，用 SMILES 给出修改后的结构。”</div>
+              <h4 class="subhead" id="molecureai-results">论文中效果如何？</h4>
+              <p><strong>在三个蛋白目标上，系统共生成 86 个候选，最终保留 35 个。</strong>这项实验使用 Llama 3.1 8B，每个目标运行 20 轮。<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13658513/" target="_blank" rel="noopener noreferrer">[实验 1 · Table 6]</a></p>
+              <div class="table-wrap"><table><thead><tr><th>蛋白目标</th><th>生成数</th><th>最终入选数</th><th>入选 / 生成</th></tr></thead><tbody>
+                <tr><td>EGFR</td><td>44</td><td>22</td><td>50.0%</td></tr>
+                <tr><td>KRAS<sup>G12C</sup></td><td>20</td><td>4</td><td>20.0%</td></tr>
+                <tr><td>BRD4</td><td>22</td><td>9</td><td>40.9%</td></tr>
+                <tr><td>合计</td><td>86</td><td>35</td><td>40.7%</td></tr>
+              </tbody></table></div>
+              <p class="table-note">“入选”指系统给出 Advance 决定，比例以全部生成候选为分母。BRD4 采用针对该目标调整的判断规则，因此不能把 35 个入选候选理解为全部通过同一组固定阈值。</p>
+              <p><strong>与单独使用 LLM 相比：</strong>另一项消融实验报告了以下平均对接评分；Vina 分数越低、越负，计算上越有利，单位为 kcal/mol。<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13658513/" target="_blank" rel="noopener noreferrer">[实验 2 · Table 7，A / E]</a></p>
+              <div class="table-wrap"><table><thead><tr><th>蛋白目标</th><th>仅 LLM 生成</th><th>完整 MolecureAI</th></tr></thead><tbody>
+                <tr><td>EGFR</td><td>−8.37</td><td>−8.57</td></tr>
+                <tr><td>KRAS<sup>G12C</sup></td><td>−8.19</td><td>−8.41</td></tr>
+                <tr><td>BRD4</td><td>−7.71</td><td>−8.53</td></tr>
+              </tbody></table></div>
+              <p class="table-note">评分只统计各设置的入选候选，筛选条件与样本量不同。其他指标并非都改善，例如 EGFR 的 ADMET 预测通过率从 38.8% 降至 34.1%。</p>
+              <p><strong>证据的范围：</strong>记忆模块的对照差异尚未达到统计显著；候选分子的真实生物活性仍待实验验证。这里展示的是计算设计与筛选效果。<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13658513/" target="_blank" rel="noopener noreferrer">[§3.3、§4.8]</a></p>
+            </div>
+          </details>
+        </td></tr>
+        <tr><td>ToolMol<small>2026-05 · 预印本</small></td><td>LLM 调用 RDKit 图编辑工具，结合遗传搜索和多目标评价优化分子。<a class="cite" href="https://arxiv.org/html/2605.12784v1" target="_blank" rel="noopener noreferrer">[来源]</a></td></tr>
+        <tr><td>AutoLeadDesign<small>2025-07 · 预印本</small></td><td>结合片段统计与 LLM SMILES 提案；RDKit 构象生成和 smina 对接参与迭代。<a class="cite" href="https://arxiv.org/abs/2507.13580" target="_blank" rel="noopener noreferrer">[来源]</a></td></tr>
+        <tr><td>CIDD<small>NeurIPS 2025 · 引用会议定稿</small></td><td>调用<strong>专门训练的 3D 分子生成模型</strong>，与 LLM 的化学推理、设计和反馈协作相结合。<a class="cite" href="https://papers.nips.cc/paper_files/paper/2025/hash/14391f8ff68b7c51314f7897c581af9c-Abstract-Conference.html" target="_blank" rel="noopener noreferrer">[来源]</a></td></tr>
+        <tr><td>Agentic PyMOL<small>2026-06</small></td><td>连接真实 PyMOL 会话，支持通过自然语言操作分子结构、进行测量并读取结构化结果。<a class="cite" href="https://thestacks.org/publications/resource-agentic-pymol" target="_blank" rel="noopener noreferrer">[来源]</a></td></tr>
+        <tr><td>Speak to a Protein<small>2026 · JCIM · 补充近邻</small></td><td>结合可见三维场景、工具和代码执行进行蛋白结构分析与假设生成。<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13663485/" target="_blank" rel="noopener noreferrer">[来源]</a></td></tr>
+      </tbody></table></div>
+      <h3 class="subhead">有没有同时满足三个条件的工作？</h3>
+      <p>这里的三个条件是：<strong>使用现成通用 LLM、不依赖专用分子生成模型</strong>；<strong>直接生成或编辑分子的原子、化学键与三维坐标</strong>；<strong>根据蛋白口袋设计候选小分子（SBDD）</strong>。只让 LLM 输出 SMILES，再用工具构建构象和对接，也会利用三维信息，但不属于这里的“LLM 直接三维设计”。</p>
+      <div class="notice green"><strong>查新结论（2026-11-12）：有，3D-Fit 的通用 LLM 评测设置已经同时满足这三个条件。</strong>它将蛋白口袋与可选空间约束写成文本，让通用 LLM 直接输出包含原子、键和三维坐标的 Simplified SDF；生成期间禁止调用外部工具，专用生成模型仅作为对照。<strong>虽然它是一篇 benchmark 论文，仍然构成这条技术路线的已有先例。</strong><a class="cite" href="https://arxiv.org/html/2607.18144v1#S4" target="_blank" rel="noopener noreferrer">[生成任务与格式]</a><a class="cite" href="https://arxiv.org/html/2607.18144v1#S5.SS1" target="_blank" rel="noopener noreferrer">[模型与无工具设置]</a></div>
+      <p class="table-note"><strong>本轮补充核查：</strong>Chem3DLLM 也进行蛋白条件下的三维分子生成，但包含专门训练与强化学习；MADD 则由 Agent 调用深度生成模型创建分子。两者均不符合上述“不依赖专用分子生成模型”的条件。<a class="cite" href="https://arxiv.org/abs/2508.10696" target="_blank" rel="noopener noreferrer">[Chem3DLLM]</a><a class="cite" href="https://aclanthology.org/2025.findings-emnlp.367.pdf#page=3" target="_blank" rel="noopener noreferrer">[MADD §3.2]</a></p>
+      <p><strong>与 3D-Fit 的具体区别：</strong>MolHands 拟让模型在三维工作台中主动观察、逐步编辑，并根据工具反馈继续修改；3D-Fit 的上述设置不评测这种交互式设计过程。这个区别是否带来质量提升，需要实验检验，不能仅凭三个条件的组合声称首次。3D-Fit 的任务与结果见第 4 节 <a href="#three-d-fit-details">3D-Fit Benchmark</a>。</p>
+    </section>
+    <section class="chapter" id="method" aria-labelledby="method-title">
+      <div class="section-head"><span class="section-num">03 /</span><div><div class="eyebrow">Proposed method · November 2026</div><h2 id="method-title">3. 方法：空间目标驱动的约束三维设计</h2><p class="section-desc">由通用 LLM 提出“怎样改分子、希望在口袋中实现什么”，由受约束的几何执行器实现修改，再用实际结构反馈验证设计。系统持续维护配体的分子图与三维姿势，在多条候选路线之间选择、修正和回退。</p></div></div>
+      <div class="thesis"><strong>核心研究假设：</strong>把分子设计组织成<strong>可执行的空间目标、受约束的原位编辑、逐项验证的搜索过程</strong>，能否使通用 LLM 更稳定地生成几何合理、满足多个空间条件的候选分子？</div>
+
+      <h3 class="subhead">3.1 为什么采用这条路线？</h3>
+      <p>3D-Fit 显示，通用 LLM 的直接三维输出仍存在内部几何与口袋相容性问题；GenBench3D 说明，不合理的构象也可能获得乐观评分。因此，方法首先要让设计成为可执行、可检查的结构，再优化口袋匹配。<a class="cite" href="https://arxiv.org/html/2607.18144v1#S5" target="_blank" rel="noopener noreferrer">[3D-Fit]</a><a class="cite" href="https://arxiv.org/abs/2407.04424" target="_blank" rel="noopener noreferrer">[GenBench3D]</a></p>
+      <p>三维编辑工具已有 El Agente Estructural；片段表示与口袋热点已有 MolLingo；受控试改和反馈迭代已有 PROBE。PROBE 明确说明其流程不输出三维构象，评价使用重新对接后的结果。MolHands 拟研究的具体机制，是<strong>让空间意图约束每次编辑，并在持续维护的三维状态上验证多个条件能否共同成立</strong>。各个组件有既有基础，组合是否形成有效方法，需要与近邻机制直接比较。<a class="cite" href="https://arxiv.org/html/2602.04849v1#S2" target="_blank" rel="noopener noreferrer">[三维编辑]</a><a class="cite" href="https://arxiv.org/html/2605.27853v1#S2.SS3" target="_blank" rel="noopener noreferrer">[MolLingo]</a><a class="cite" href="https://arxiv.org/html/2606.00555v1#A4" target="_blank" rel="noopener noreferrer">[PROBE]</a></p>
+
+      <h3 class="subhead">3.2 输入、输出与职责边界</h3>
+      <div class="table-wrap"><table><thead><tr><th style="width:22%">部分</th><th>定义</th></tr></thead><tbody>
+        <tr><td>输入</td><td>蛋白口袋 P，以及任务明确提供的条件 C：可包含固定原子／片段、药效团位置和指定相互作用。模型只能使用该任务允许看到的信息。</td></tr>
+        <tr><td>设计状态</td><td>S = (P, G, X, C, H, B)：G 是包含元素、键级、电荷和立体化学的分子图；X 是同一蛋白坐标系中的三维坐标；H 保存本次任务的设计、检查结果与可回退状态；B 记录各项剩余预算。每个原子有稳定编号。</td></tr>
+        <tr><td>输出</td><td>候选分子的 SDF、各项条件与质量检查结果，以及从起始状态到最终结构的编辑记录。没有合格候选时返回失败及原因。</td></tr>
+        <tr><td>LLM 的职责</td><td>选择分子组成、骨架和连接方式，指定初始放置及后续空间目标，解释检查结果并选择下一步动作。主方法使用现成通用模型，不做分子任务训练。</td></tr>
+        <tr><td>工具的职责</td><td>RDKit 等工具维护化学图；几何执行器在指定范围内构建、调整坐标；PyMOL 提供可视化、观察和测量；评价工具检查结构、相互作用和计算评分。</td></tr>
+        <tr><td>生成边界</td><td>允许通用片段模板、固定图的构象计算和数值优化；主方法不调用专门训练的分子生成器，不从已知活性分子库检索答案。工具不能自行改变元素、增删片段或选择新的分子图。</td></tr>
+      </tbody></table></div>
+      <p class="table-note">几何执行器承担真实的空间计算，不能把系统输出全归因于 LLM。研究对象是“通用模型如何通过明确动作使用这些工具”；工具自身的贡献必须通过相同执行器的对照测量。</p>
+
+      <h3 class="subhead">3.3 总体流程</h3>
+      <figure class="molhands-flow" aria-label="MolHands 方法步骤流程图">
+        <div class="molhands-flow-scroll" tabindex="0" role="region" aria-label="方法流程图，小屏幕可横向滚动"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1200" role="img" aria-labelledby="mh-flow-title mh-flow-desc">
+<title id="mh-flow-title">MolHands 完整设计流程</title>
+<desc id="mh-flow-desc">读取口袋与约束，建立起始方案，由 LLM 指定化学修改和空间目标，工具受约束执行、检查，更新候选池。预算允许时返回设计，必要时重建起点；达到停止条件后输出合格候选或失败。</desc>
+<defs>
+ <marker id="mh-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#73859b"/></marker>
+ <marker id="mh-flow-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#3970c9"/></marker>
+</defs>
+<style>
+ text{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;fill:#25354a}
+ .mh-title{font-size:25px;font-weight:750}.mh-copy{font-size:18px;fill:#526579}.mh-label{font-size:16px;font-weight:650}
+ .mh-edge{fill:none;stroke:#73859b;stroke-width:2.5;marker-end:url(#mh-flow-arrow)}
+</style>
+<rect width="1000" height="1200" rx="20" fill="#fbfcff"/>
+<text x="42" y="45" class="mh-title">MolHands · 从空间目标到候选分子</text>
+<circle cx="52" cy="79" r="6" fill="#3970c9"/><text x="68" y="85" class="mh-label">LLM 设计</text>
+<circle cx="206" cy="79" r="6" fill="#168775"/><text x="222" y="85" class="mh-label">工具执行与检查</text>
+<circle cx="421" cy="79" r="6" fill="#7a61b1"/><text x="437" y="85" class="mh-label">状态与搜索管理</text>
+<rect x="220" y="352" width="560" height="522" rx="20" fill="#f2f6fd" stroke="#dce6f5" stroke-dasharray="6 6"/>
+<text x="240" y="344" class="mh-label" style="fill:#3970c9">反复设计与验证</text>
+
+<g>
+ <rect x="250" y="110" width="500" height="90" rx="14" fill="#f5f3fa" stroke="#d5cae9" stroke-width="1.5"/>
+ <circle cx="282" cy="141" r="16" fill="#7a61b1"/>
+ <text x="282" y="147" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">01</text>
+ <text x="310" y="146" style="font-size:22px;font-weight:750">读取口袋与任务条件</text>
+ <text x="272" y="178" class="mh-copy">建立原子索引、约束清单和计算预算</text>
+ <text x="228" y="158" text-anchor="end" class="mh-label" style="fill:#7a61b1">输入与工具</text>
+ </g>
+<g>
+ <rect x="250" y="240" width="500" height="90" rx="14" fill="#eef4ff" stroke="#c4d8f8" stroke-width="1.5"/>
+ <circle cx="282" cy="271" r="16" fill="#3970c9"/>
+ <text x="282" y="277" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">02</text>
+ <text x="310" y="276" style="font-size:22px;font-weight:750">建立多条起始方案</text>
+ <text x="272" y="308" class="mh-copy">选择骨架与位置，或从给定片段开始</text>
+ <text x="228" y="288" text-anchor="end" class="mh-label" style="fill:#3970c9">LLM＋工具</text>
+ </g>
+<g>
+ <rect x="250" y="370" width="500" height="90" rx="14" fill="#eef4ff" stroke="#a9c7f4" stroke-width="1.5"/>
+ <circle cx="282" cy="401" r="16" fill="#3970c9"/>
+ <text x="282" y="407" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">03</text>
+ <text x="310" y="406" style="font-size:22px;font-weight:750">提出化学修改与空间目标</text>
+ <text x="272" y="438" class="mh-copy">改什么、朝哪里、保留什么、允许怎样动</text>
+ <text x="228" y="418" text-anchor="end" class="mh-label" style="fill:#3970c9">LLM</text>
+ </g>
+<g>
+ <rect x="250" y="500" width="500" height="90" rx="14" fill="#eef9f5" stroke="#b1dccc" stroke-width="1.5"/>
+ <circle cx="282" cy="531" r="16" fill="#168775"/>
+ <text x="282" y="537" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">04</text>
+ <text x="310" y="536" style="font-size:22px;font-weight:750">受约束地构建和调整三维结构</text>
+ <text x="272" y="568" class="mh-copy">检查化学图；局部优化坐标；保留输入约束</text>
+ <text x="228" y="548" text-anchor="end" class="mh-label" style="fill:#168775">工具</text>
+ </g>
+<g>
+ <rect x="250" y="630" width="500" height="90" rx="14" fill="#eef9f5" stroke="#b1dccc" stroke-width="1.5"/>
+ <circle cx="282" cy="661" r="16" fill="#168775"/>
+ <text x="282" y="667" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">05</text>
+ <text x="310" y="666" style="font-size:22px;font-weight:750">检查实际结果并返回反馈</text>
+ <text x="272" y="698" class="mh-copy">几何、碰撞、条件满足、评分与分子性质</text>
+ <text x="228" y="678" text-anchor="end" class="mh-label" style="fill:#168775">工具</text>
+ </g>
+<g>
+ <rect x="250" y="760" width="500" height="90" rx="14" fill="#f5f3fa" stroke="#d5cae9" stroke-width="1.5"/>
+ <circle cx="282" cy="791" r="16" fill="#7a61b1"/>
+ <text x="282" y="797" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">06</text>
+ <text x="310" y="796" style="font-size:22px;font-weight:750">更新候选池与合格结果档案</text>
+ <text x="272" y="828" class="mh-copy">保留多条路线，记录失败与可回退状态</text>
+ <text x="228" y="808" text-anchor="end" class="mh-label" style="fill:#7a61b1">搜索管理</text>
+ </g>
+<g>
+ <rect x="250" y="1060" width="500" height="90" rx="14" fill="#edf8f4" stroke="#9fcebd" stroke-width="1.5"/>
+ <circle cx="282" cy="1091" r="16" fill="#168775"/>
+ <text x="282" y="1097" text-anchor="middle" style="font-size:15px;font-weight:750;fill:white">07</text>
+ <text x="310" y="1096" style="font-size:22px;font-weight:750">输出候选结构与设计记录</text>
+ <text x="272" y="1128" class="mh-copy">从合格档案选择；无合格候选则报告失败</text>
+ <text x="228" y="1108" text-anchor="end" class="mh-label" style="fill:#168775">最终输出</text>
+ </g>
+<path d="M 500 200 V 236" class="mh-edge"/>
+<path d="M 500 330 V 366" class="mh-edge"/>
+<path d="M 500 460 V 496" class="mh-edge"/>
+<path d="M 500 590 V 626" class="mh-edge"/>
+<path d="M 500 720 V 756" class="mh-edge"/>
+<path d="M 500 850 V 896" class="mh-edge"/>
+
+<path d="M 500 900 L 666 950 L 500 1000 L 334 950 Z" fill="#fff7e7" stroke="#e8c782" stroke-width="1.5"/>
+<text x="500" y="944" text-anchor="middle" style="font-size:19px;font-weight:700">预算耗尽或达到</text>
+<text x="500" y="969" text-anchor="middle" style="font-size:19px;font-weight:700">预设停止条件？</text>
+<path d="M 500 1000 V 1056" class="mh-edge"/>
+<text x="518" y="1036" class="mh-label">是 · 结束搜索</text>
+<path d="M 666 950 H 893 V 415 H 754" fill="none" stroke="#3970c9" stroke-width="2.5" marker-end="url(#mh-flow-return)"/>
+<rect x="788" y="885" width="190" height="42" rx="9" fill="#eef4ff"/>
+<text x="883" y="912" text-anchor="middle" class="mh-label" style="fill:#245bad">否 · 继续设计</text>
+<rect x="805" y="548" width="174" height="125" rx="12" fill="#eef4ff" stroke="#c4d8f8"/>
+<text x="892" y="580" text-anchor="middle" class="mh-label" style="fill:#245bad">选择候选</text>
+<text x="892" y="611" text-anchor="middle" class="mh-copy">修改／修复</text>
+<text x="892" y="642" text-anchor="middle" class="mh-copy">回退／换分支</text>
+<path d="M 893 415 V 285 H 754" fill="none" stroke="#3970c9" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#mh-flow-return)"/>
+<rect x="802" y="302" width="176" height="68" rx="9" fill="#fbfcff"/>
+<text x="890" y="328" text-anchor="middle" class="mh-label" style="fill:#245bad">必要时重建起点</text>
+<text x="890" y="352" text-anchor="middle" style="font-size:15px;fill:#526579">同样计入总预算</text>
+<text x="500" y="1181" text-anchor="middle" class="mh-copy">整个过程持续维护：分子图 ＋ 三维坐标 ＋ 约束状态 ＋ 剩余预算</text>
+</svg></div>
+        <figcaption>蓝色：LLM 设计；绿色：工具执行与检查；紫色：状态与搜索管理。回路中的所有尝试均计入预算。<a href="assets/molhands-method-flow.svg" download>下载流程图（SVG）↗</a></figcaption>
+      </figure>
+
+      <h3 class="subhead">3.4 建立可操作的口袋与约束状态</h3>
+      <p>将可见蛋白结构转为残基／原子索引、局部可用空间、潜在供受体和疏水区域等结构化信息，并与 PyMOL 画面对应。LLM 可以查看整体与局部、查询距离和碰撞；图像帮助定位，数值结果用于判断。口袋特征是依据当前结构推断的设计线索，不能当作已知活性证据。</p>
+      <div class="table-wrap"><table><thead><tr><th style="width:25%">条件类别</th><th>如何处理</th></tr></thead><tbody>
+        <tr><td>始终必须保留的输入</td><td>例如任务明确给定的固定片段化学图、固定原子坐标、允许修改区域。通过固定变量或严格约束执行，完成动作后再次核查。</td></tr>
+        <tr><td>最终必须实现的目标</td><td>例如药效团位置、指定相互作用，以及尚未被构建出的锚点原子。记录为待完成条件，允许随分子生长逐步实现；最终候选必须通过全部要求。</td></tr>
+        <tr><td>模型自己的设计假设</td><td>例如认为某个接触有利，或希望朝某个空腔生长。这些是假设，可以根据结果撤回；不能把早期猜测永久锁定。</td></tr>
+      </tbody></table></div>
+      <p><strong>不同任务使用不同信息边界。</strong>3D-Fit 的 anchor 条件是元素与空间位置，不能私自补充参考片段的键；其药效团不直接给出完整分子。若采用 CBGBench 的固定片段任务，则按其实际输入保留已给定的图与坐标。任务本身没有给出的参考配体、键或相互作用标签，不进入设计上下文。<a class="cite" href="https://arxiv.org/html/2607.18144v1#S4" target="_blank" rel="noopener noreferrer">[条件定义]</a></p>
+
+      <h3 class="subhead">3.5 初始化：同时考虑从头设计与条件生成</h3>
+      <p><strong>只有口袋时：</strong>模型提出若干不同的初始骨架或小片段，明确放置区域、朝向与希望形成的接触；每个方案建立独立分支。<strong>有固定片段时：</strong>从给定结构开始，在允许连接点扩展。<strong>只有锚点／药效团位置时：</strong>模型提出能实现这些空间特征的化学结构，执行器检验其可实现性，不读取隐藏参考分子。</p>
+      <p>片段库采用预先固定的通用化学基团和环模板；模板包含几何先验，所有同工具对照共享。允许模型通过显式原子与键定义库外片段，再对该片段构建构象。初始方案失败时，在总预算内换骨架或放置方案；不会自动调用专用生成器补全。</p>
+
+      <h3 class="subhead">3.6 每一步输出“化学修改＋空间目标”</h3>
+      <p>模型每轮选择一个候选，输出结构化动作 a = (ΔG, Z, F, D)：<strong>ΔG</strong> 指定化学图改动；<strong>Z</strong> 指定希望达到的位置、朝向或接触；<strong>F</strong> 指定此次需保留的结构与条件；<strong>D</strong> 指定允许调整的原子、键扭转和位移范围。空间目标必须绑定原子／残基编号，避免只写“结合得更好”。</p>
+      <div class="table-wrap"><table><thead><tr><th style="width:24%">动作</th><th>模型必须决定什么</th></tr></thead><tbody>
+        <tr><td>添加／生长</td><td>接在哪个原子、添加什么基团、连接键级、必要的立体化学，以及朝哪个区域或接触目标延伸。</td></tr>
+        <tr><td>替换／删减／闭环</td><td>明确修改的子图、保留的连接与原子、替代结构；闭环必须指定端点和成键方式，并通过价态与环几何检查。</td></tr>
+        <tr><td>调整姿势</td><td>指定旋转哪些可转键、移动哪个片段，或在任务允许时调整整个配体的位置与朝向；输入固定部分始终受保护。</td></tr>
+        <tr><td>修复／回退／换分支</td><td>根据定位到的错误选择几何修复或化学修改；若当前结构难以实现目标，则回退或开启新设计分支。</td></tr>
+      </tbody></table></div>
+
+      <h3 class="subhead">3.7 几何执行器：让设计成为合理的三维结构</h3>
+      <p>先检查修改后的图是否合法，再用片段模板、连接几何和内坐标构建初始坐标。环内几何尽量由模板保持，可转键用二面角表示；必要时，对模型指定的局部子图进行构象计算。随后在有限候选朝向与迭代预算内求解：</p>
+      <div class="sbdd-loop">在模型指定的自由度 D 内，最小化：分子内部几何能量 ＋ 蛋白碰撞惩罚 ＋ 当前空间目标偏差 ＋ 可撤销的结构保留偏差<br>同时满足：输入固定条件、图与立体化学不变、约定的位移／扭转范围。</div>
+      <p>分子内部能量与蛋白排斥分别计算；单独使用 MMFF 不会自动处理蛋白碰撞。距离、角度和扭转约束可基于现有力场接口构建，但完整的口袋约束执行层需要实现。固定坐标通过冻结变量保证；软惩罚不能冒充严格固定。<a class="cite" href="https://www.rdkit.org/docs/source/rdkit.ForceField.rdForceField.html" target="_blank" rel="noopener noreferrer">[力场与约束接口]</a></p>
+      <p>若局部求解失败，工具返回未实现的条件和冲突位置，由模型在开发阶段预设的范围档位与全局上限内选择扩大哪部分调整范围、换化学结构或回退；不得解除输入固定条件。超出上限时必须换结构、回退或启动计费的新分支。允许模型显式发起受限重定位，避免错误初始姿势锁死搜索；主流程不在每轮用全局 docking 替换整个结合姿势。所有局部优化和构象尝试都计入成本。</p>
+
+      <h3 class="subhead">3.8 验证、归因与失败修正</h3>
+      <p>每次动作得到一份结构化结果：图是否合法、哪对原子碰撞、哪些几何检查未通过、空间目标还差多少、哪些条件刚被破坏，以及当前姿势的口袋评分和分子性质。模型的解释与检查结果分别保存；“我形成了氢键”必须由实际结构支持。</p>
+      <div class="table-wrap"><table><thead><tr><th style="width:25%">反馈</th><th>下一步可选操作</th></tr></thead><tbody>
+        <tr><td>价态／连接错误</td><td>修改原子类型、键或连接点；执行器不能悄悄换成另一种分子。</td></tr>
+        <tr><td>目标附近有碰撞</td><td>在允许范围内改变扭转／方向；若空间不足，改用较小或形状不同的基团。</td></tr>
+        <tr><td>目标接触未实现</td><td>区分位置偏差、方向不合适和化学类型不匹配，再决定改姿势还是改结构。</td></tr>
+        <tr><td>新目标实现但旧条件受损</td><td>尝试局部修复，或选择同时满足更多条件的其他分支；不能用更低评分补偿最终必需条件的缺失。</td></tr>
+        <tr><td>评分改善但几何／性质变差</td><td>检查是否只是增大分子、增加疏水性或引入高应变；保留多目标比较，不直接认定设计成功。</td></tr>
+      </tbody></table></div>
+      <p><strong>成对检查修改收益：</strong>对需要判断效果的动作，将子候选与同一父候选在相同局部优化设置下比较，防止把额外优化步数的收益当成化学编辑收益。记录接触变化、约束变化、重原子数变化和评分变化；这能诊断当前动作的计算效果，不能证明真实结合机制。高成本的额外试探仅在模型明确请求、且剩余预算允许时执行。</p>
+
+      <h3 class="subhead">3.9 多候选搜索与最终选择</h3>
+      <p>分别维护<strong>搜索候选池</strong>与<strong>合格结果档案</strong>：前者允许尚未实现全部目标的中间结构，后者只收录通过最终检查的完整分子。失败编辑存入诊断记录，不混入合格档案。</p>
+      <ol>
+        <li><strong>保留有限候选池：</strong>每轮选择若干父候选，由模型提出多个不同动作；相同图与近似姿势去重，同时保留不同骨架或不同接触方案。</li>
+        <li><strong>先检查基本可行性：</strong>化学无效、违反必须保留的输入、严重几何错误的结果进入有限修复队列；不作为合格候选参与评分竞争。</li>
+        <li><strong>再比较进展与质量：</strong>生长中的候选按最终条件的满足进展、可扩展性、口袋评分、应变与性质比较；允许暂时未完成的目标，避免每一步都要求完整答案。为不同条件完成模式保留搜索名额。</li>
+        <li><strong>保留多目标折中：</strong>在同类可行候选中保留没有被全面超越的方案，例如一个评分较好、另一个应变较低。候选数超过上限时，按开发集冻结的规则兼顾约束进展和结构多样性。</li>
+        <li><strong>终止与输出：</strong>达到任一计算预算上限或预设的停滞条件时停止扩展。最终从满足全部任务条件的候选中按固定规则选出要求数量；不足部分记为失败，不靠无限重试补齐。</li>
+      </ol>
+      <p><strong>候选池的具体选择规则：</strong>将候选按“已满足哪些目标”分组；组内对剩余约束的归一化偏差、当前姿势评分和应变进行非支配排序，优先保留同等表现下结构不同的候选。各条件偏差用其官方容差或开发集冻结的尺度归一化。预留探索名额给不同骨架及非单调进展，避免只有短期分数最好的路线存活。药效团和接触的连续惩罚仅用于搜索，最终是否满足仍用官方规则判断。</p>
+      <p><strong>合格档案的具体选择规则：</strong>先满足任务与基本质量要求，再在预设的大小、性质范围内比较姿势评分、应变和多样性；用固定的非支配排序与同分规则输出。权重、阈值和同分规则由独立开发集确定，测试集不按结果改规则。</p>
+      <p>内部几何能量只用于同一化学结构的构象优化；不同分子的应变需相对于各自相同计算协议下的低能构象估计，不能直接比较绝对力场能量。口袋评分与分子大小分别报告，增加大小匹配的比较；简单除以原子数也不能完全消除偏差。近期对分子优化 Agent 的审计支持加入这些检查。<a class="cite" href="https://aclanthology.org/2026.emnlp-main.2447/" target="_blank" rel="noopener noreferrer">[评分与策略审计]</a><a class="cite" href="https://arxiv.org/html/2610.32620v1" target="_blank" rel="noopener noreferrer">[编辑经验的混杂因素]</a></p>
+
+      <h3 class="subhead">3.10 一个贯穿完整方法的例子</h3>
+      <div class="notice green"><strong>示意任务，不是实测结果：</strong>给定固定片段，要求保留它，并在口袋另一侧实现一个受体药效团位置。模型先选择连接点和含受体原子的基团，指定受体原子应到达的位置；执行器完成连接并在固定片段不动的条件下调整扭转。检查发现新原子到位，但邻近环与蛋白碰撞。模型先尝试改变连接方向；若局部空间仍不足，则回退，改用更短的连接结构。搜索同时保留另一种骨架方案，最后只从固定片段、目标位置和几何检查均合格的分子中选择结果。</div>
+
+      <h3 class="subhead">3.11 方法的变量与适用边界</h3>
+      <div class="table-wrap"><table><thead><tr><th style="width:23%">变量／边界</th><th>本方案如何规定</th></tr></thead><tbody>
+        <tr><td>研究的主要变量</td><td>空间目标是否显式进入动作；是否保留原位三维状态；是否追踪联合约束；是否采用多候选搜索。分别设计对照，不把更换 LLM 当成方法创新。</td></tr>
+        <tr><td>观察方式</td><td>完整方法允许坐标、结构化检查与 PyMOL 观察；文本、固定视图、主动视图作为次级变量，分别衡量收益，不预设图片一定有效。</td></tr>
+        <tr><td>必须控制的计算量</td><td>LLM tokens／图像、编辑提案数、构象尝试数、优化步数、评分调用数、输出数及实际时间。候选池宽度、分支数、修复上限和空间调整范围在开发集设定后冻结。</td></tr>
+        <tr><td>工具先验</td><td>片段库、几何模板、合法动作、优化器与评分器均是方法的一部分。使用相同工具的非 LLM 策略，检验决策本身是否有价值。</td></tr>
+        <tr><td>信息与记忆</td><td>主方法只保留当前任务的试改经验；不读取隐藏参考配体，不使用测试靶点的已知活性检索。跨口袋记忆若研究，应作为另一个独立变量。</td></tr>
+        <tr><td>化学与蛋白范围</td><td>以常规非共价小分子与给定受体构象为主体；明确元素、质子化、立体化学及参数支持范围。共价反应、复杂金属配位和大规模蛋白构象变化需扩展方法；官方测试中不支持的样本仍计入失败或单独报告覆盖率。</td></tr>
+        <tr><td>能与不能承诺的结果</td><td>预期改善联合条件满足率、三维合理性及有限预算下的合格产出；能否超过专用模型须实测。计算评分不等于真实亲和力、可合成性或药效。</td></tr>
+      </tbody></table></div>
+    </section>
+    <section class="chapter" id="benchmarks" aria-labelledby="benchmarks-title">
+      <div class="section-head"><span class="section-num">04 /</span><div><div class="eyebrow">SBDD benchmark portfolio</div><h2 id="benchmarks-title">4. 数据与 Benchmark</h2></div></div>
+      <div class="table-wrap"><table id="benchmark-summary"><thead><tr><th scope="col" style="width:32%">Benchmark</th><th scope="col">测试什么</th></tr></thead><tbody>
+        <tr><td><strong><button type="button" class="benchmark-toggle" id="three-d-fit-toggle" aria-expanded="false" aria-controls="three-d-fit-details">3D-Fit <span aria-hidden="true" id="three-d-fit-toggle-arrow">↓</span></button></strong></td><td>给定蛋白口袋及可选空间约束，评测通用 LLM 能否生成三维合理、满足条件的分子，并与专用生成模型比较。</td></tr>
+        <tr class="benchmark-inline-row" id="three-d-fit-inline-row" hidden><td colspan="2">
+          <details id="three-d-fit-details" class="benchmark-details" aria-labelledby="three-d-fit-toggle">
+            <summary hidden>3D-Fit 评测详情</summary>
+            <div class="benchmark-content">
+              <h4 class="subhead">它是一套怎样的 Benchmark？</h4>
+              <p><strong>3D-Fit 的核心贡献是评测框架与能力分析。</strong>它将空间条件写成文本，让通用 LLM 输出原子、化学键和三维坐标，并与专用生成模型比较；LLM 生成时不允许调用外部工具。Simplified SDF 是其设计的输出格式，UniDock 局部优化用于生成后的统一评价。<a class="cite" href="https://arxiv.org/html/2607.18144v1#S4" target="_blank" rel="noopener noreferrer">[论文 §4–5]</a></p>
+              <p><strong>数据：</strong>筛选后的 CrossDocked2020 共 948 个复合物，PLINDER 共 505 个；前者与下方 Pocket2Mol / TargetDiff 的 100 条测试集不同，成绩需分别报告。</p>
+              <h4 class="subhead">有哪些评测任务？</h4>
+              <p>论文报告以下四类任务，均要求生成包含<strong>原子、化学键和三维坐标</strong>的候选分子，区别在于提供哪些空间条件。<a class="cite" href="https://arxiv.org/html/2607.18144v1#S5.SS4" target="_blank" rel="noopener noreferrer">[任务设置]</a></p>
+              <div class="table-wrap"><table><thead><tr><th style="width:28%">评测任务</th><th>给模型什么条件，主要检查什么？</th></tr></thead><tbody>
+                <tr><td>1. 仅口袋条件生成<small>Pocket-only</small></td><td><strong>输入：</strong>蛋白口袋的三维结构。<br><strong>检查：</strong>生成分子的内部结构是否合理、是否与蛋白发生碰撞，以及与口袋的匹配评分。</td></tr>
+                <tr><td>2. 口袋 + 锚点<small>Pocket + Anchor fragments</small></td><td><strong>输入：</strong>蛋白口袋，以及选定片段中原子的类型、目标位置和允许偏移范围。<br><strong>检查：</strong>生成分子是否在要求的位置包含相应原子。</td></tr>
+                <tr><td>3. 口袋 + 药效团<small>Pocket + Pharmacophore points</small></td><td><strong>输入：</strong>蛋白口袋，以及要求的化学功能和位置，例如在指定位置安排能接受氢键的原子或基团。<br><strong>检查：</strong>生成分子是否在指定位置具备要求的化学功能。</td></tr>
+                <tr><td>4. 多条件联合生成<small>Pocket + Interaction + Anchor + Pharmacophore</small></td><td><strong>输入：</strong>同时提供口袋、锚点、药效团，并要求与指定的蛋白部位产生某类相互作用。<br><strong>检查：</strong>分别统计锚点、药效团和指定相互作用的满足率，同时评价结构质量与口袋适配。</td></tr>
+              </tbody></table></div>
+              <p class="table-note">锚点评测检查空间位置，不检查片段的二维连接关系；严格的固定片段生长还需额外检查原有原子与键是否保留。<a class="cite" href="https://arxiv.org/html/2607.18144v1#S5.SS3" target="_blank" rel="noopener noreferrer">[评价定义]</a></p>
+              <h4 class="subhead">论文发现了什么？</h4>
+              <p>部分 LLM 能遵循明确的空间约束，但原始输出常有蛋白碰撞与内部几何问题。以下摘自 <strong>Table 1：仅口袋条件 / CrossDocked2020</strong>。<a class="cite" href="https://arxiv.org/html/2607.18144v1#S4.T1" target="_blank" rel="noopener noreferrer">[公开结果]</a></p>
+              <div class="table-wrap"><table><thead><tr><th>被测模型</th><th>原始姿势评分 ↓</th><th>局部优化后评分 ↓</th><th>原始内部几何通过率 ↑</th></tr></thead><tbody>
+                <tr><td>GPT-5.5</td><td>+19</td><td>−6.5</td><td>23%</td></tr>
+                <tr><td>PocketXMol</td><td>−6.3</td><td>−8.2</td><td>89%</td></tr>
+              </tbody></table></div>
+              <p class="table-note">评分为 UniDock 中位数（kcal/mol），越低越有利；几何通过率为 PB Intra，检查键长、键角等内部结构。两者均为计算指标。</p>
+            </div>
+          </details>
+        </td></tr>
+        <tr><td><strong><button type="button" class="benchmark-toggle" id="crossdocked-toggle" aria-expanded="false" aria-controls="crossdocked-details">CrossDocked2020 处理版 <span aria-hidden="true" id="crossdocked-toggle-arrow">↓</span></button></strong></td><td>给定蛋白口袋，测试模型能否从头设计化学有效、三维合理并适配口袋的新分子。</td></tr>
+        <tr class="benchmark-inline-row" id="crossdocked-inline-row" hidden><td colspan="2">
+<details id="crossdocked-details" class="benchmark-details" aria-labelledby="crossdocked-toggle">
+        <summary hidden>CrossDocked2020 测试详情</summary>
+        <div class="crossdocked-content">
+          <section class="cross-section" id="cd-task" aria-label="设计与评价流程">
+    <div class="route" aria-label="数据、生成器和评价器之间的关系"><div><small>INPUT / 题目</small><b>蛋白口袋</b><p>固定口袋坐标与范围。参考配体由评价端保存。</p></div><div class="focus"><small>MODEL / 作答</small><b>MolHands 直接构建</b><p>通用模型决定化学结构和空间位置，PyMOL 显示，确定性接口执行原子、键与坐标动作。</p></div><div><small>EVALUATOR / 检查</small><b>检查候选与统计结果</b><p>读取最终 SDF；检查化学、几何、蛋白碰撞、计算适配、性质与成本。</p></div></div>
+    <div class="notice green"><strong>我们要检验的主张：</strong>通用模型能否在没有专用生成器的条件下，为给定口袋直接构建合格候选？它与专用模型、同基座 SMILES 路线差距多大？三维交互是否带来可重复的收益？</div>
+  </section>
+  <section class="cross-section" id="cd-data" aria-labelledby="cd-data-title">
+    <div class="section-head"><h3 id="cd-data-title">测试数据、任务与成功标准</h3><p class="section-desc">计划采用 Pocket2Mol / TargetDiff 使用的 CrossDocked2020 处理版，以公开的 <strong>100 个测试条目</strong>开展评估。每个条目包含一个蛋白口袋及其配对的参考小分子。<a href="https://github.com/guanjq/targetdiff" target="_blank" rel="noopener noreferrer">[官方数据说明]</a></p></div>
+    <div class="table-wrap"><table><thead><tr><th>数据内容</th><th>包含什么，能提供什么信息？</th></tr></thead><tbody>
+      <tr><td><strong>蛋白口袋的三维结构</strong></td><td>口袋内原子的位置、类型及所属氨基酸，描述可容纳小分子的空间形状和周围化学环境。</td></tr>
+      <tr><td><strong>配对的参考小分子</strong></td><td>小分子的原子、化学键和三维姿势，可用于确定口袋位置、提供比较对象；从头设计时，模型不获得这个完整分子。</td></tr>
+      <tr><td><strong>100 个测试条目</strong></td><td>在多个口袋上重复设计，观察方法是否适用于不同的结构环境，以及在哪些口袋上容易失败。</td></tr>
+    </tbody></table></div>
+    <h4 class="subhead">覆盖哪些任务与测试内容？</h4>
+    <div class="table-wrap"><table><thead><tr><th>任务 / 测试</th><th>模型获得什么？</th><th>主要检验什么？</th></tr></thead><tbody>
+      <tr><td><strong>从头分子设计</strong><br><span class="badge">主任务 · de novo</span></td><td>蛋白口袋及其空间范围。</td><td>能否提出新分子的组成、连接和三维位置，并生成化学有效、几何合理、适配口袋的候选。</td></tr>
+      <tr><td><strong>固定片段生长</strong><br><span class="badge plan">扩展任务 · fragment growing</span></td><td>蛋白口袋，以及已放在口袋中的一部分小分子。</td><td>能否保留给定部分，向合适的位置添加原子或基团，形成完整候选。需使用额外的片段任务定义，对应主表中的 <strong>CBGBench · Fragment growing</strong>。<a href="https://github.com/EDAPINENUT/CBGBench" target="_blank" rel="noopener noreferrer">[任务说明]</a></td></tr>
+      <tr><td><strong>口袋依赖性</strong><br><span class="badge plan">拟议对照测试</span></td><td>分别提供正确口袋、错配口袋或不提供口袋。</td><td>比较候选在目标口袋中的适配表现，检验模型是否真正利用了目标结构。这是围绕主任务设置的对照实验。</td></tr>
+    </tbody></table></div>
+        <div id="cd-metrics">
+    <h4 class="subhead" id="cd-metrics-title">怎样判断设计成功？</h4><p>同时看“能否构建”“是否适配目标”“付出多少成本”。三维合格是必要门槛，不能单独证明结合活性。</p>
+    <div class="table-wrap"><table><thead><tr><th>维度</th><th>具体检查／指标</th><th>回答的问题</th></tr></thead><tbody>
+      <tr><td>提交与化学有效性</td><td>提交率、RDKit 可读与 sanitization、价态、单一连通分量、允许元素。</td><td>是否生成一个可用的分子结构文件？</td></tr>
+      <tr><td>分子内部三维质量</td><td>PoseBusters 键长、键角、环平面、内部碰撞、内部能量检查；冻结版本和适用检查项。</td><td>分子是否被搭歪或处于不合理几何状态？</td></tr>
+      <tr><td>口袋几何与硬约束</td><td>蛋白最小距离、体积重叠、口袋内位置、大小范围；片段任务另查锚点图／坐标和新增原子数。</td><td>是否放在要求的位置并遵守任务约束？</td></tr>
+      <tr><td>计算适配与相互作用</td><td>Vina Score / Min / Dock；预先定义的氢键、疏水／极性接触和相互作用指纹；无／错配口袋对照。</td><td>是否有目标相关的计算证据，而不仅是没有碰撞？</td></tr>
+      <tr><td>分子性质与多样性</td><td>QED、SA、分子量、logP、重原子数、唯一性、骨架与指纹多样性、相对指定参考库的新颖性。</td><td>候选是否有基本性质质量，是否反复输出相同分子？</td></tr>
+      <tr><td>产出效率</td><td>每启动尝试的原始合格率、去重合格率、耗时、tokens、图像、编辑与评分调用、模型费用。</td><td>得到一个合格候选要花多少代价？</td></tr>
+    </tbody></table></div>
+    <div class="formula">原始合格产出率 = <span>同时通过化学、内部几何、口袋几何与任务约束的输出数</span> ÷ 全部启动尝试数</div>
+    <p class="table-note">任务阈值在开发集冻结；原始合格率和计算适配分别报告。无输出、无效和超时计入分母，重复单独分析。只对可评分样本计算分数时必须同时报告数量与失败率。<a href="https://github.com/maabuu/posebusters" target="_blank" rel="noopener noreferrer">[PoseBusters 使用方式]</a></p>
+    <div class="branch-grid"><div class="branch"><b>Raw / Vina Score ↓</b><p>原始重原子坐标直接评分，必要格式转换与加氢另记录。检验模型自己摆放的结果。</p></div><div class="branch"><b>Min / Vina Min ↓</b><p>从原始姿势做局部优化。观察小范围姿势与可转键调整带来的改善，不假定能修好任意内部几何。</p></div><div class="branch"><b>Dock / Vina Dock ↓</b><p>重新搜索姿势。检验外部搜索支持下的计算适配；分数改善不能归因于模型的原始摆放能力。</p></div></div>
+    <p class="table-note">Vina 分数单位为 kcal/mol，在同一协议内通常越低越有利；是计算评分，不是本项目测得的真实亲和力。三种操作见 <a href="https://autodock-vina.readthedocs.io/en/latest/docking_python.html" target="_blank" rel="noopener noreferrer">Vina 官方教程</a>。片段任务若无法保持锚点，Min / Dock 只能单列无约束诊断。</p>
+    <div class="notice"><strong>成功判定还要防止“捷径”。</strong>远离口袋的小分子可能没有碰撞，较大分子也可能取得更低 docking 分数；因此一起报告位置、大小分布、合格率和相互作用。QED / SA 只提供代理评价，可合成性和真实活性需要后续验证。</div>
+    </div>
+  </section>
+
+
+
+
+        </div>
+      </details>
+        </td></tr>
+        <tr><td><strong>CBGBench · Fragment growing</strong></td><td>给定蛋白口袋和固定片段，测试模型能否保留原有片段，并继续生长出合理的分子。</td></tr>
+        <tr><td><strong>MolGenBench</strong></td><td>测试面向特定蛋白目标的分子生成能力，分析生成结果与已知活性分子的相似性、再发现率和化学空间覆盖。</td></tr>
+        <tr><td><strong>Binding MOAD / DiffSBDD split</strong></td><td>在另一组实验测定的蛋白—配体结构上，测试从头设计能力能否推广到不同口袋。</td></tr>
+      </tbody></table></div>
+    </section>
+    <section class="chapter" id="experiments" aria-labelledby="experiments-title">
+      <div class="section-head"><span class="section-num">05 /</span><div><div class="eyebrow">Evaluation of the proposed method</div><h2 id="experiments-title">5. 怎样验证新方法有效？</h2><p class="section-desc">实验围绕三个问题展开：是否产出更多合格分子，是否真正实现了空间设计目标，以及收益是否来自 LLM 决策与方法机制。</p></div></div>
+      <h3 class="subhead">5.1 主终点：联合合格产出，而非单个最好分数</h3>
+      <p>一次独立设计使用固定预算，返回一个最终候选或失败；内部候选池与修复尝试均计入这次设计成本。预先规定每个测试条件运行的次数，不通过反复重试只保留成功样本。</p>
+      <div class="sbdd-loop"><strong>联合合格产出率 J</strong> = 同时满足以下条件的最终候选数 ÷ 全部预定设计次数<br>可解析、化学检查合格且单一连通 ＋ 分子内部几何合格 ＋ 与蛋白无严重碰撞 ＋ 当前任务全部空间条件满足</div>
+      <p>J 衡量结构与条件的联合可行性，化学检查包括价态、键级与立体化学的一致性，并对所有方法使用同一规则。J 是 MolHands 拟新增的联合指标；保留原 benchmark 的各项指标和统计规则。额外的分子大小、性质与应变门槛若加入筛选，应另外说明并报告筛选前后结果。不能用边际通过率的乘积代替逐样本联合检查。</p>
+      <p><strong>设计质量不能只由 J 判断。</strong>尤其在只有口袋的任务中，小而远离有效结合区域的分子也可能通过几何检查。评价应确认候选位于预先给定的设计区域，同时结合大小匹配后的口袋评分分布、分子性质与去重产出判断；区域规则对所有方法一致。若 J 提高但口袋匹配质量下降，结论仅限于可行性改善。</p>
+      <div class="table-wrap"><table><thead><tr><th style="width:25%">报告内容</th><th>回答的问题</th></tr></thead><tbody>
+        <tr><td>解析／化学有效性、内部几何、口袋碰撞</td><td>能否构建可用结构；哪一类错误限制了总体产出？</td></tr>
+        <tr><td>各条件满足率与 J</td><td>是否同时实现锚点、药效团和必需相互作用，而非只满足其中较容易的一项？</td></tr>
+        <tr><td>原位与统一后处理评分、应变</td><td>生成的摆放是否合理；外部优化是否大幅改变了结果？</td></tr>
+        <tr><td>分子规模、性质、唯一性、多样性</td><td>是否只生成更大分子，或反复输出同一个结构？评分需增加大小分层／匹配分析。</td></tr>
+        <tr><td>成本与失败</td><td>获得一个合格且去重的候选需要多少 tokens、图像、评分调用、几何计算和时间？另报内部动作拒绝率，避免与最终设计失败率混淆。</td></tr>
+      </tbody></table></div>
+
+      <h3 class="subhead">5.2 各 benchmark 检验不同部分</h3>
+      <div class="table-wrap"><table><thead><tr><th style="width:23%">评测</th><th>使用任务</th><th>预期检验的机制</th></tr></thead><tbody>
+        <tr><td>3D-Fit</td><td>口袋；口袋＋锚点；口袋＋药效团；口袋＋锚点＋药效团＋必需相互作用。</td><td>从基本几何到多条件联合设计，检验空间目标、约束追踪与修复是否有效。以全部条件通过为重点，同时逐项报告失败。</td></tr>
+        <tr><td>CrossDocked2020 处理版</td><td>固定公开版本的口袋条件从头设计。</td><td>检验方法是否能从空配体完成设计；报告原位 Score、局部优化 Min、重新对接 Dock，保持各自评价设置一致。</td></tr>
+        <tr><td>CBGBench</td><td>首先评价固定片段生长；连接、骨架替换等任务只有在方法与基线均支持相同条件时扩展。</td><td>检验严格的图／坐标保留与局部编辑能力；不能用 3D-Fit 稀疏锚点任务代替固定片段任务。</td></tr>
+        <tr><td>独立结构来源与目标相关性</td><td>3D-Fit 的 PLINDER 子集、Binding MOAD；按资源情况增加 MolGenBench 的匹配任务。</td><td>检查收益能否跨数据来源保持；已知活性集合仅用于评估，不作为模型输入。</td></tr>
+      </tbody></table></div>
+      <p class="table-note">依据原论文及官方实现固定数据、条件和评价规则。3D-Fit 的论文版本与仓库更新可能不同，公开历史数值与重跑结果分别标注；CBGBench 的固定 context / generation 区域按具体任务定义。<a class="cite" href="https://arxiv.org/html/2607.18144v1#S4" target="_blank" rel="noopener noreferrer">[3D-Fit]</a><a class="cite" href="https://github.com/insilicomedicine/bench-3d-fit" target="_blank" rel="noopener noreferrer">[官方实现]</a><a class="cite" href="https://arxiv.org/html/2406.10840v3#S3" target="_blank" rel="noopener noreferrer">[CBGBench]</a></p>
+
+      <h3 class="subhead">5.3 先区分“工具增强”与“原无工具设置”</h3>
+      <p><strong>MolHands 属于工具辅助设置。</strong>3D-Fit 的通用 LLM 实验禁止生成阶段调用外部工具；我们沿用其条件与指标，但单列工具设置。直接比较公开分数可以展示差距，不能把不同计算条件包装成同一设置下的胜出。</p>
+      <p>为比较方法本身，同一通用模型、相同任务信息下，重跑下列路线，并控制输出数、模型预算和工具预算；不能仅用相同的“轮数”代表相同算力。预算无法同时匹配时分别给出质量—评分调用数、质量—模型 tokens 和质量—时间曲线。专用模型在同任务下重跑，另报告其生成与后处理成本。</p>
+      <div class="table-wrap"><table><thead><tr><th style="width:29%">必须有的比较路线</th><th>要排除的其他解释</th></tr></thead><tbody>
+        <tr><td>直接生成＋相同几何工具</td><td>同一 LLM 单次给出图与三维提案，使用相同执行器及优化预算。另设独立多次生成后选优，检验反馈迭代是否优于把预算用于更多独立尝试。</td></tr>
+        <tr><td>随机／规则编辑＋相同执行器</td><td>共享合法动作、片段库、约束检查、候选选择与计算预算，用非 LLM 策略提案。检验结果是否主要由工具先验与搜索提供。</td></tr>
+        <tr><td>同一 LLM 图编辑＋构象／对接</td><td>相同化学动作和反馈信息，改为重建或对接获取姿势。检验持续原位编辑是否比该路线更能保留、实现空间条件；额外对接成本完整记录。</td></tr>
+        <tr><td>任务匹配的专用模型</td><td>按任务能力选择 PocketXMol、DiffSBDD、MolCRAFT、TargetDiff 等；可加入 FLOWR 等支持相应条件的新模型。主方法不调用它们，比较时给相同允许输入。<a class="cite" href="https://github.com/pengxingang/PocketXMol/blob/master/docs/sample_provided_data.md" target="_blank" rel="noopener noreferrer">[任务配置]</a><a class="cite" href="https://arxiv.org/abs/2504.10564" target="_blank" rel="noopener noreferrer">[FLOWR]</a></td></tr>
+      </tbody></table></div>
+
+      <h3 class="subhead">5.4 逐项识别方法变量</h3>
+      <div class="table-wrap"><table><thead><tr><th style="width:25%">改变的变量</th><th>对照怎样做</th><th>主要观察</th></tr></thead><tbody>
+        <tr><td>显式空间目标</td><td>保留相同图编辑能力和工具预算，取消动作中的目标区域／接触指令；执行器仍做通用几何整理。</td><td>设计目标的实际实现率、多约束 J。</td></tr>
+        <tr><td>约束追踪与定位反馈</td><td>始终保留输入固定部分；比较原始条件文本与持续更新的约束清单，以及总分反馈与具体误差反馈。</td><td>旧条件被破坏的频率、修复成功率、每个合格候选成本。</td></tr>
+        <tr><td>持续原位三维状态</td><td>相同化学提案策略下，对比原位受限执行和重建／重对接；在给定同一批图编辑的受控子实验中再次比较。</td><td>空间条件保持率、姿势改变量、原位几何与评分。</td></tr>
+        <tr><td>多候选搜索</td><td>单路径迭代、多分支反馈搜索、独立多次生成后选优，共享总预算。</td><td>收益是否来自更多尝试，是否改善多样性与联合产出。</td></tr>
+        <tr><td>PyMOL 视觉输入</td><td>结构化数值；数值＋固定多视图；数值＋主动选视角。后两者匹配图像数量、分辨率与更新频率。</td><td>视觉是否提供额外收益，主动观察是否值得其成本。</td></tr>
+      </tbody></table></div>
+      <p>首先识别空间目标、受约束执行与联合条件追踪的作用，再评估观察方式和搜索宽度。相同模型版本、可见数据、初始条件、工具和预算是控制变量；方法超参数在独立开发集选择。</p>
+
+      <h3 class="subhead">5.5 明确保存和评价哪一个三维结构</h3>
+      <ol>
+        <li><strong>动作构建结构：</strong>几何模板或构建规则刚执行后的坐标，保存到每步轨迹，用于分析整理工具做了多少工作。</li>
+        <li><strong>系统提交结构：</strong>完整方法在预算内得到的最终坐标，已经包含内部工具优化；不能称为“未经优化的 LLM 原始坐标”。</li>
+        <li><strong>统一评价后结构：</strong>对各方法提交结果使用相同的局部优化协议，再重新检查几何和所有任务条件。重新 docking 的结果另报，不能掩盖提交结构的失败。</li>
+      </ol>
+      <p>在 3D-Fit 中采用其规定的 UniDock 与条件检查；在 CrossDocked 比较中保留 Score / Min / Dock 的区别。局部优化或重新对接后，锚点和其他要求也可能失配，必须重新评价。<a class="cite" href="https://arxiv.org/html/2607.18144v1#S5" target="_blank" rel="noopener noreferrer">[3D-Fit 评价]</a><a class="cite" href="https://autodock-vina.readthedocs.io/en/latest/docking_python.html" target="_blank" rel="noopener noreferrer">[Vina 三种操作]</a></p>
+
+      <h3 class="subhead">5.6 防止额外信息与评分偏差</h3>
+      <p><strong>信息控制：</strong>只向模型提供官方基线可见的条件；不能从数据文件中的完整配体或内部字段补充键、供受方向等隐藏信息。为验证目标依赖，可在口袋条件任务上做同模型错配口袋实验，并检查输入坐标整体旋转／平移后表现是否稳定；该对照不等于验证真实生物选择性。</p>
+      <p><strong>评分控制：</strong>按最终重原子数、编辑增加的原子数和预算分层比较；增加合法随机编辑作为下界，防止把容易优化的评分规律误认成模型能力。可用未参与搜索的几何检查或另一评分器复核结果，但不同评分器一致也不等于实验活性。<a class="cite" href="https://aclanthology.org/2026.emnlp-main.2447/" target="_blank" rel="noopener noreferrer">[随机编辑与基准审计]</a></p>
+      <p><strong>统计与结论：</strong>先计算每个口袋／任务条件的结果，再做配对比较与按蛋白家族聚类的置信区间；重复种子不当作独立蛋白。若优势在匹配工具、预算和分子大小后消失，不能归因于新的设计机制。若仅几何改善而联合条件与质量无收益，结论应限定为几何构建改善；若成本明显增加，则报告质量与成本的取舍。</p>
+    </section>
+
+
+
+    
+    <footer class="footer"><span>MolHands · Research Blueprint v1.4</span><span>方法设计与文献核查：2026-11-12 · 方法效果待实验验证</span></footer>
+  </div>
+</main>
+</div>
+<div class="present-controls" aria-label="汇报控制"><button type="button" id="prev-slide" aria-label="上一节">←</button><span id="slide-count">01 / 7</span><button type="button" id="next-slide" aria-label="下一节">→</button><button type="button" id="exit-present">退出 Esc</button></div>
+<script>
+(() => {
+  'use strict';
+  const sections = [document.getElementById('cover'), ...document.querySelectorAll('section.chapter')];
+  const links = [...document.querySelectorAll('.rail nav a')];
+  const progress = document.getElementById('read-progress');
+  let current = 0, scheduled = false;
+  function updatePosition() {
+    scheduled = false;
+    let candidate = 0;
+    const threshold = Math.min(180, innerHeight * 0.25);
+    sections.forEach((el, i) => { if (el.getBoundingClientRect().top <= threshold) candidate = i; });
+    current = candidate;
+    links.forEach(link => {
+      const selected = link.hash === '#' + sections[current].id;
+      link.classList.toggle('active', selected);
+      if (selected) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
+    });
+    const max = document.documentElement.scrollHeight - innerHeight;
+    progress.value = max > 0 ? Math.min(100, Math.max(0, scrollY / max * 100)) : 100;
+    document.getElementById('slide-count').textContent = String(current + 1).padStart(2, '0') + ' / ' + sections.length;
+    document.getElementById('prev-slide').disabled = current === 0;
+    document.getElementById('next-slide').disabled = current === sections.length - 1;
+  }
+  addEventListener('scroll', () => { if (!scheduled) { scheduled = true; requestAnimationFrame(updatePosition); } }, { passive: true });
+  addEventListener('resize', updatePosition);
+  function goTo(index) {
+    index = Math.max(0, Math.min(sections.length - 1, index));
+    sections[index].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  function present(enabled) {
+    const target = sections[current];
+    document.body.classList.toggle('presenting', enabled);
+    requestAnimationFrame(() => { target.scrollIntoView({ behavior: 'instant', block: 'start' }); updatePosition(); });
+    if (enabled) document.getElementById('next-slide').focus({ preventScroll: true });
+    else document.getElementById('present-btn').focus({ preventScroll: true });
+  }
+  document.getElementById('present-btn').addEventListener('click', () => present(true));
+  document.getElementById('exit-present').addEventListener('click', () => present(false));
+  document.getElementById('prev-slide').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('next-slide').addEventListener('click', () => goTo(current + 1));
+  addEventListener('keydown', event => {
+    if (!document.body.classList.contains('presenting')) return;
+    if (event.key === 'Escape') { event.preventDefault(); present(false); return; }
+    if ((event.target instanceof Element && event.target.closest('input,textarea,select,[role="tablist"]')) || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); goTo(current + 1); }
+    if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); goTo(current - 1); }
+  });
+  let printStates = [];
+  addEventListener('beforeprint', () => {
+    printStates = [...document.querySelectorAll('details')].map(el => [el, el.open]);
+    printStates.forEach(([el]) => { el.open = true; });
+  });
+  addEventListener('afterprint', () => { printStates.forEach(([el, open]) => { el.open = open; }); printStates = []; });
+  document.getElementById('print-btn').addEventListener('click', () => window.print());
+  updatePosition();
+})();
+</script>
+<script>
+(() => {
+'use strict';
+['crossdocked','three-d-fit','molecureai'].forEach(prefix=>{
+const root=document.getElementById(`${prefix}-details`);
+const inlineRow=document.getElementById(`${prefix}-inline-row`);
+const trigger=document.getElementById(`${prefix}-toggle`);
+function syncExpansion(){
+  inlineRow.hidden=!root.open;
+  trigger.setAttribute('aria-expanded',String(root.open));
+  document.getElementById(`${prefix}-toggle-arrow`).textContent=root.open?'↑':'↓';
+}
+trigger.addEventListener('click',()=>{root.open=!root.open;syncExpansion()});
+root.addEventListener('toggle',syncExpansion);
+addEventListener('beforeprint',syncExpansion);
+addEventListener('afterprint',syncExpansion);
+syncExpansion();
+
+function revealBenchmark(){
+  let id;try{id=decodeURIComponent(location.hash.slice(1))}catch{return}
+  const target=document.getElementById(id);
+  if(!target || (target!==root && !root.contains(target)))return;
+  let detail=target.closest('details');
+  while(detail){detail.open=true;detail=detail.parentElement?.closest('details')}
+  syncExpansion();
+  requestAnimationFrame(()=>target.scrollIntoView({behavior:'instant',block:'start'}));
+}
+addEventListener('hashchange',revealBenchmark);
+revealBenchmark();
+});
+})();
+</script>
+<noscript><style>.benchmark-inline-row[hidden]{display:table-row!important}:is(#benchmark-summary,#related-summary) .benchmark-details>summary[hidden]{display:list-item!important}</style></noscript>
+</body>
+</html>

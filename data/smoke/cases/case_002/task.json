@@ -1,0 +1,37 @@
+{
+  "name": "case_002_fragment",
+  "description": "Grow at least 3 new heavy atoms from this fixed anchor; final molecule <=24 heavy atoms, connected, chemically plausible and situated in the provided pocket. Preserve every anchor atom, bond, and coordinate. Choose the chemistry and all new coordinates yourself. No docking, scoring, optimization, embedding, hidden ligand access or web search. This is one unscored submission.",
+  "allowed_elements": [
+    "C",
+    "N",
+    "O",
+    "S",
+    "F",
+    "Cl"
+  ],
+  "max_atoms": 24,
+  "allowed_bounds": {
+    "min": [
+      24.16645454545455,
+      -15.73181818181818,
+      -81.07181818181817
+    ],
+    "max": [
+      40.16645454545455,
+      0.2681818181818185,
+      -65.07181818181817
+    ]
+  },
+  "view_center": [
+    32.16645454545455,
+    -7.7318181818181815,
+    -73.07181818181817
+  ],
+  "attachment_atom_ids": [
+    "a0",
+    "a2",
+    "a3",
+    "a4",
+    "a5"
+  ]
+}

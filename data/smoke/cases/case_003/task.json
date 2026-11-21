@@ -1,0 +1,30 @@
+{
+  "name": "case_003_denovo",
+  "description": "Design one new connected molecule with 12 to 24 heavy atoms inside this protein pocket. Only the pocket and center are given. Choose the chemistry and all atom coordinates yourself. No reference ligand, molecular generator, embedding, optimization, docking, web search or score feedback. Return a final raw SDF through the workbench.",
+  "allowed_elements": [
+    "C",
+    "N",
+    "O",
+    "S",
+    "F",
+    "Cl"
+  ],
+  "max_atoms": 24,
+  "allowed_bounds": {
+    "min": [
+      5.7376000000000005,
+      26.222299999999997,
+      6.519649999999999
+    ],
+    "max": [
+      21.7376,
+      42.2223,
+      22.51965
+    ]
+  },
+  "view_center": [
+    13.7376,
+    34.2223,
+    14.519649999999999
+  ]
+}

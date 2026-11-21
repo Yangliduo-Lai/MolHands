@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="MolHands研究摘要：研究通用LLM如何通过三维构建、工具检查与迭代编辑，在蛋白口袋中设计满足多种空间要求的候选小分子。">
+  <meta name="theme-color" content="#087d82">
+  <title>MolHands · 省流版</title>
+  <style>
+    :root{--ink:#142c44;--text:#314458;--muted:#66788a;--teal:#087d82;--line:#dce5eb;--soft:#edf5f5;--bg:#f4f6f8;--paper:#fff;--blue:#315d86;--purple:#7357a7}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:3px}
+    a:hover{color:var(--ink)}
+    a:focus-visible{outline:3px solid var(--teal);outline-offset:4px;border-radius:2px}
+    .page{max-width:900px;margin:28px auto;background:var(--paper);padding:30px 42px 24px}
+    .topline{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.04em}
+    .brand{font-weight:850;color:var(--teal);letter-spacing:.07em}
+    .topline span:last-child{color:var(--muted)}
+    header{padding:28px 0 25px}
+    h1,h2,h3,p{margin:0}
+    h1{font-size:clamp(27px,3.3vw,34px);line-height:1.35;letter-spacing:-.025em;color:var(--ink);overflow-wrap:break-word}
+    .intro{margin-top:13px;font-size:16px;max-width:970px;line-height:1.8}
+    .intro strong{color:var(--teal)}
+    .eyebrow{display:block;margin-bottom:8px;color:var(--teal);font-size:11px;font-weight:800;letter-spacing:.1em}
+    h2{font-size:20px;line-height:1.5;color:var(--ink);margin-bottom:12px;letter-spacing:-.02em}
+    h3{font-size:14px;line-height:1.6;color:var(--ink)}
+    .subheading{font-size:16px;margin:20px 0 11px}
+    strong{color:var(--ink);font-weight:750}
+    .muted,.gloss{color:var(--muted)}
+    .small{font-size:12px;line-height:1.75}
+    .reading-stack{display:block}
+    .reading-stack>section+section{margin-top:26px;padding-top:23px;border-top:1px solid var(--line)}
+    .problem{padding-top:4px}
+    .problem p+p{margin-top:11px}
+    .recent-work{margin:0;padding-left:21px;font-size:14px}
+    .recent-work li+li{margin-top:11px}
+    .gap-points{margin:0;padding-left:23px}
+    .gap-points li+li{margin-top:13px}
+    .question{font-weight:750;color:var(--ink)}
+    .evidence{margin:20px 0 0;padding:0}
+    .evidence figcaption{font-size:13px;font-weight:750;color:var(--blue);margin-bottom:9px}
+    table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.65}
+    th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+    th{font-size:11px;color:var(--muted);font-weight:650}
+    .evidence th:not(:first-child),.evidence td:not(:first-child){text-align:right;white-space:nowrap}
+    .evidence td:not(:first-child){font-size:18px;font-weight:750;font-variant-numeric:tabular-nums;color:var(--ink)}
+    .evidence tr:last-child td{border-bottom:0}
+    .evidence .small{margin-top:8px}
+    .section{padding-top:23px;margin-top:23px;border-top:1px solid var(--line)}
+    .flow{list-style:none;padding:0;margin:13px 0 11px}
+    .flow li{padding:7px 0}
+    .flow .step{display:inline;margin-right:9px;font-size:11px;font-weight:750;color:var(--muted)}
+    .flow h3{display:inline}
+    .flow p{display:inline;margin-left:9px;font-size:13px;line-height:1.7;color:var(--muted)}
+    .scope{padding-left:11px;border-left:2px solid var(--teal);font-size:13px;line-height:1.8}
+    .section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .label{font-size:10px;line-height:1.6;font-weight:750;color:var(--teal);background:var(--soft);padding:3px 8px;border-radius:4px;white-space:nowrap}
+    .tasks{margin:0;padding:0;list-style:none}
+    .tasks li{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.7}
+    .tasks strong{font-size:13px;margin-right:12px}
+    .tasks li:last-child{border-bottom:0}
+    .data{margin-top:13px;font-size:13px;line-height:1.75}
+    .benchmark-intro+p{margin-top:10px}
+    .result-analysis{margin:19px 0 18px;padding-left:14px;border-left:2px solid var(--teal);font-size:13px;line-height:1.8}
+    .result-analysis h3{margin-bottom:5px}
+    .result-analysis .analysis-scope{color:var(--muted);font-size:12px}
+    .result-analysis ol{margin:9px 0 0;padding-left:21px}
+    .result-analysis li+li{margin-top:16px}
+    .result-analysis li>strong{display:block;margin-bottom:4px}
+    .result-analysis li p+p{margin-top:5px}
+    .result-analysis .analysis-reading{margin-top:7px;color:var(--muted);font-size:12px}
+    .benchmark-table{table-layout:fixed;margin:17px 0 21px}
+    .benchmark-table thead th{font-size:12px;color:var(--ink);background:#f3f6f8;white-space:normal}
+    .benchmark-table thead th:first-child{width:26%}
+    .benchmark-table thead th:nth-child(2){width:31%}
+    .benchmark-table tbody th{font-size:13px;font-weight:700;color:var(--ink)}
+    .benchmark-table td{font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+    .benchmark-table td p+p{margin-top:6px}
+    .compare{table-layout:fixed}
+    .compare th:first-child{width:32%}
+    .compare td:first-child{font-weight:700;color:var(--ink)}
+    .compare th,.compare td{padding:8px 7px}
+    .compare td a{font-weight:650;text-decoration:none}
+    .compare td a:hover{text-decoration:underline}
+    .compare td small{display:block;font-size:11px;line-height:1.65;color:var(--muted);margin-top:3px}
+    .compare tr:last-child td{border-bottom:0}
+    .note{margin-top:10px;font-size:11px;line-height:1.75;color:var(--muted)}
+    .success{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+    .success h2{font-size:18px;color:var(--ink);margin-bottom:5px}
+    .success p{font-size:13px;line-height:1.9}
+    .success strong{color:var(--ink)}
+    .success .small{margin-top:5px;color:var(--muted);font-size:11px}
+    footer{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-top:18px;font-size:11px;color:var(--muted)}
+    footer a{white-space:nowrap}
+    @media(max-width:760px){
+      .page{margin:0;border:0;box-shadow:none;padding:22px 20px}
+      header{padding-top:23px}.intro{font-size:15px}
+      .section{padding-top:20px;margin-top:20px}
+      .flow p{display:block;margin:3px 0 0}
+      .tasks strong{display:block;margin:0 0 2px}
+      footer{align-items:flex-start}
+    }
+    @media(max-width:380px){.topline{font-size:11px}.page{padding:20px 16px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+    @media print{
+      @page{size:A4;margin:13mm}
+      body{background:#fff;font-size:10px;line-height:1.55}
+      .page{margin:0;padding:0;max-width:none;box-shadow:none;border:0}
+      header{padding:18px 0}h1{font-size:25px}.intro{font-size:11px}h2{font-size:15px}
+      .evidence{padding:0}.section{margin-top:17px;padding-top:16px}
+      .flow li{padding:5px 0}.flow p,.scope,.tasks li,.tasks strong,table,.data{font-size:9px}
+      .tasks li{padding:5px 0}.compare td small{font-size:8px}
+      .success{color:var(--ink);break-inside:avoid;padding:12px 0 0;margin-top:16px}
+      .success h2,.success strong{color:var(--ink)}.success p{font-size:10px}.success .small{color:var(--muted);font-size:8px}
+      .evidence,.flow,.data,tr{break-inside:avoid}footer{padding-top:11px;font-size:8px}a{color:inherit}
+    }
+
+    .paper-table{margin:18px 0 22px}
+    .paper-table figcaption{font-size:12px;line-height:1.8;margin-bottom:9px;color:var(--muted)}
+    .paper-table-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--line);overscroll-behavior-x:contain}
+    .paper-table-scroll:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+    .paper-results{width:1774px;min-width:1774px;table-layout:fixed;font-size:12px;line-height:1.5;color:#17212b;font-variant-numeric:tabular-nums}
+    .paper-results th,.paper-results td{text-align:center;vertical-align:middle;border:1px solid #dce3e9;padding:7px 5px!important}
+    .paper-results thead th{font-size:11px;white-space:normal;overflow-wrap:anywhere;word-break:normal;color:var(--ink);background:#eef3f6;font-weight:700;line-height:1.6}
+    .paper-results .dataset-name,.paper-results .dataset-kind{display:block;max-width:100%;overflow-wrap:anywhere}
+    .paper-results .dataset-name{font-size:10.5px;line-height:1.5}
+    .paper-results .dataset-kind{margin-top:2px}
+    .paper-results tbody td{white-space:nowrap;font-size:12px}
+    .paper-results tbody td:first-child{font-weight:400}
+    .paper-results tr>:first-child[rowspan="4"],.paper-results tbody tr>td:first-child{position:sticky;left:0;background:#fff;z-index:1;text-align:left;padding-left:10px!important}
+    .paper-results tr>:first-child[rowspan="4"]{background:#eef3f6}
+    .paper-results .ltx_text{color:var(--ltx-fg-color,inherit)}
+    .paper-results .ltx_font_bold{font-weight:800}
+    .paper-results .ltx_underline{text-decoration:underline;text-underline-offset:2px}
+    .paper-results .ltx_border_t{border-top:1.5px solid #8798a6}
+    .paper-results .ltx_border_bb{border-bottom:2px solid #8798a6}
+  </style>
+</head>
+<body>
+<main class="page">
+  <div class="topline"><span class="brand">MOLHANDS</span><span>研究摘要 · 省流版</span></div>
+  <header>
+    <h1>Agentic Drug Discovery<br></h1>
+    <p class="intro">任务：面向 <strong>SBDD</strong><span class="gloss">（基于蛋白结构的候选药物分子设计）</span>：给定口袋与空间要求，在三维空间中让模型决定原子、化学键和三维修改，工具执行、检查并反馈。</p>
+  </header>
+
+  <div class="reading-stack">
+    <section class="problem" aria-labelledby="gap-title">
+      <span class="eyebrow">01</span>
+      <h2 id="gap-title">Motivation</h2>
+      <p>真实设计要同时保证<strong>分子几何合理、适配蛋白口袋、满足指定空间条件</strong>，修改后还要继续保持。</p>
+      <p>LLM 的潜在价值是灵活理解、组合不同要求，并依据反馈调整设计。</p>
+      <p>探索LLM直接在三维空间中执行SBDD任务，并且满足多种空间条件的能力。</p>
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="recent-work-title">
+    <span class="eyebrow">02</span>
+    <h2 id="recent-work-title">Recent Work Using LLM</h2>
+    <ul class="recent-work">
+      <li><strong>LLM提出分子与分子图编辑：</strong>主要在SMILES<span class="gloss">（用字符串表示原子、化学键及连接关系的分子编码，本身不包含三维坐标）</span>或分子图层面生成、修改候选。（非三维空间）</li>
+      <li><strong>LLM与专用模型协作：</strong>构建自动化科研／药物设计pipeline，将专用生成模型与对接、性质评价等工具整合为系统。LLM负责规划和调度，也可分析反馈、提出修改。</li>
+      <li><strong>通用LLM直接三维生成与操作：</strong>已有工作研究借助三维观察与几何工具构建、编辑分子的能力，也有benchmark评测无工具条件下通用LLM的三维SBDD能力。</li>
+      <li><strong>基于Transformer的分子语言模型：</strong>通过分子领域预训练、口袋条件微调或强化学习，生成分子及三维结构。这些同样属于专用模型。Transformer描述网络架构，预训练、微调与强化学习描述训练过程。</li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="approach-title">
+    <span class="eyebrow">03</span>
+    <h2 id="approach-title">Research Gap</h2>
+    <p>已有benchmark分析通用LLM理解三维空间、依据口袋与空间条件生成分子的能力，并揭示其局限；下一步需要设计和验证方法，通过三维构建、编辑与工具反馈改善这些能力。</p>
+  </section>
+
+  <section class="section" aria-labelledby="benchmark-title">
+    <span class="eyebrow">04</span>
+    <h2 id="benchmark-title">主 Benchmark</h2>
+    <h3 class="subheading"><a href="https://arxiv.org/abs/2607.18144" target="_blank" rel="noopener noreferrer">3D-Fit</a>：通用大语言模型的三维结构驱动分子设计能力评测</h3>
+    <p class="benchmark-intro"><strong>评测目标：</strong>检验通用大语言模型能否根据蛋白质结合口袋生成合理的小分子，并满足额外给定的多种空间限制条件。</p>
+    <p><strong>基本任务：</strong>输入蛋白质口袋的三维结构，输出新分子的原子类型、化学键和三维坐标；在口袋条件上，逐步加入配体原子锚点、药效团位置或指定相互作用等要求。</p>
+    <p><strong>空间限制：</strong>原子锚点指定元素与位置；药效团指定化学功能及位置；残基相互作用指定接触类型与蛋白质局部单元。条件可以分别加入，也可以要求在同一个分子上联合满足。</p>
+    <div class="result-analysis" aria-labelledby="result-analysis-title">
+      <h3 id="result-analysis-title">结果分析：</h3>
+      <p class="analysis-scope">按下方原论文表3从左到右的七类指标逐项分析，任务为“蛋白质口袋＋药效团位置条件”。以下主要比较 CrossDocked2020 结果：LLM 范围覆盖表中全部 11 个通用模型，专用模型为 DiffPharma 与 MolSnapper。</p>
+      <ol>
+        <li>
+          <strong>UniDock 对接匹配评分 ↓：分子与口袋的计算匹配表现</strong>
+          <p>根据分子结构与摆放估计有利接触和排斥等影响，报告评分中位数，单位为千卡／摩尔。</p>
+          <p><strong>对比：</strong>LLM 原始评分为 <strong>+12～+109</strong>，优化后为 <strong>−7.4～−6.1</strong>；DiffPharma 为 <strong>−4.2 → −5.7</strong>，MolSnapper 为 <strong>−6.1 → −8.1</strong>。LLM 的原始摆放明显较差；优化后虽优于 DiffPharma，仍未达到 MolSnapper，不能笼统说所有专用模型都更强。</p>
+        </li>
+        <li>
+          <strong>蛋白质–配体空间检查通过率 ↑：口袋内摆放与碰撞控制能力</strong>
+          <p>检查分子是否处在口袋附近，以及是否与蛋白原子过近、发生过多体积重叠；它衡量基本空间可行性。</p>
+          <p><strong>对比：</strong>LLM 原始通过率为 <strong>0%～10%</strong>，优化后为 <strong>15%～99%</strong>；DiffPharma 为 <strong>88% → 94%</strong>，MolSnapper 为 <strong>84% → 99%</strong>。外部优化能大幅改善部分 LLM 的摆放，例如 GPT-5.5 达到 99%。</p>
+        </li>
+        <li>
+          <strong>药效团位置条件满足率 ↑：指定化学功能与空间位置的遵循能力</strong>
+          <p>检查要求的化学功能是否出现在给定位置附近，例如“这里要有氢键受体”；同时要求功能类型和位置正确。</p>
+          <p><strong>对比：</strong>LLM 原始与优化后的范围均为 <strong>15%～99%</strong>；DiffPharma 为 <strong>73% → 73%</strong>，MolSnapper 为 <strong>91% → 91%</strong>。GPT-5.5 为 <strong>99% → 99%</strong>，说明部分 LLM 在这一显式条件上表现较好，但模型间差异很大，条件满足也不保证整分子的几何合格。</p>
+        </li>
+        <li>
+          <strong>化学结构解析与清理成功率 ↑：输出可用分子表示的能力</strong>
+          <p>检查输出能否被重建为分子，并通过化学工具的基本合法性检查，例如原子、化学键与价态能否被接受；不要求三维坐标已经合理。</p>
+          <p><strong>对比：</strong>LLM 为 <strong>16%～99%</strong>，DiffPharma 为 <strong>95%</strong>，MolSnapper 为 <strong>100%</strong>。GPT-5.5 的 99% 已接近专用模型，但其他 LLM 仍可能大量输出无法使用的结构。</p>
+        </li>
+        <li>
+          <strong>利平斯基类药性五规则通过率 ↑：满足基本理化性质门槛的能力</strong>
+          <p>检查分子量、亲脂性、氢键供体与受体数量等经验规则。</p>
+          <p><strong>对比：</strong>LLM 为 <strong>13%～99%</strong>，DiffPharma 为 <strong>84%</strong>，MolSnapper 为 <strong>86%</strong>。GPT-5.5 达到 <strong>99%</strong>，说明部分 LLM 能生成符合这些门槛的分子；该项的高分不能抵消内部几何或口袋适配问题。</p>
+        </li>
+        <li>
+          <strong>平均非氢原子数：生成分子规模的诊断指标</strong>
+          <p>统计除氢以外的原子数量，用来观察模型倾向于生成多大的分子；它不直接代表某种能力更强，没有越大或越小越好的方向。</p>
+          <p><strong>对比：</strong>CrossDocked2020 上，LLM 约为 <strong>20～28 个</strong>，DiffPharma 为 <strong>17 个</strong>，MolSnapper 为 <strong>27 个</strong>；PLINDER 上分别约为 <strong>20～28、16、32 个</strong>。</p>
+        </li>
+        <li>
+          <strong>分子内部几何检查通过率 ↑：构建合理三维分子形状的能力</strong>
+          <p>检查键长、键角、分子内部原子碰撞，以及环和双键的几何形状；全部检查通过才算成功，衡量的是分子自身，而非它与蛋白的接触。</p>
+          <p><strong>对比：</strong>LLM 原始通过率为 <strong>0%～51%</strong>，优化后为 <strong>0%～62%</strong>；DiffPharma 为 <strong>53% → 55%</strong>，MolSnapper 为 <strong>90% → 91%</strong>。部分 LLM 优化后可超过 DiffPharma，但与 MolSnapper 仍有明显差距。这是当前通用 LLM 直接三维生成中突出的短板，局部优化未能普遍修复。</p>
+        </li>
+      </ol>
+      <p style="margin-top:12px"><strong>总结：在该评测的无工具生成设置下，通用 LLM 在分子内部三维几何与蛋白口袋适配方面仍有明显不足，局部优化后也未完全弥合与强专用模型的差距。</strong></p>
+    </div>
+    <figure class="paper-table" aria-labelledby="paper-table3-caption">
+      <figcaption id="paper-table3-caption"><a href="https://arxiv.org/html/2607.18144v1#S5.T3" target="_blank" rel="noopener noreferrer">原论文表3</a>：蛋白质口袋＋药效团位置条件下的生成结果。表头中文译写，模型与数值保留原文；横向滚动查看完整表格。</figcaption>
+      <div class="paper-table-scroll" role="region" aria-label="原论文表3完整结果，可横向滚动" tabindex="0">
+<table class="paper-results" aria-label="3D-Fit原论文表3，全部模型和数值，中文完整表头">
+<colgroup>
+<col style="width:142px">
+<col span="12" style="width:60px">
+<col span="6" style="width:112px">
+<col span="4" style="width:60px">
+</colgroup>
+<thead>
+<tr id="S5.T3.3.1.1" class="ltx_tr">
+<th id="S5.T3.3.1.1.1" class="ltx_td ltx_align_left ltx_border_r ltx_border_tt" rowspan="4" scope="col">模型名称</th>
+<th id="S5.T3.3.1.1.2" class="ltx_td ltx_align_center ltx_border_r ltx_border_tt" colspan="8" scope="colgroup">蛋白质口袋适配</th>
+<th id="S5.T3.3.1.1.3" class="ltx_td ltx_align_center ltx_border_r ltx_border_tt" colspan="4" scope="colgroup">药效团空间条件</th>
+<th id="S5.T3.3.1.1.4" class="ltx_td ltx_align_center ltx_border_tt" colspan="10" scope="colgroup">分子结构质量</th>
+</tr>
+<tr id="S5.T3.3.1.2" class="ltx_tr">
+<th id="S5.T3.3.1.2.1" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="4" scope="colgroup">UniDock对接匹配评分↓（千卡／摩尔）</th>
+<th id="S5.T3.3.1.2.2" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="4" scope="colgroup">蛋白质–配体空间检查通过率↑（%）</th>
+<th id="S5.T3.3.1.2.3" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="4" scope="colgroup">药效团位置条件满足率↑（%）</th>
+<th id="S5.T3.3.1.2.4" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="2" scope="colgroup">化学结构解析与清理成功率↑（%）</th>
+<th id="S5.T3.3.1.2.5" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="2" scope="colgroup">利平斯基类药性五规则通过率↑（%）</th>
+<th id="S5.T3.3.1.2.6" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="2" scope="colgroup">平均非氢原子数（个）</th>
+<th id="S5.T3.3.1.2.7" class="ltx_td ltx_align_center ltx_border_t" colspan="4" scope="colgroup">分子内部几何检查通过率↑（%）</th>
+</tr>
+<tr id="S5.T3.3.1.3" class="ltx_tr">
+<th id="S5.T3.3.1.3.1" class="ltx_td ltx_align_center ltx_border_t" colspan="2" scope="colgroup"><span class="dataset-name">CrossDocked<wbr>2020</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.2" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="2" scope="colgroup"><span class="dataset-name">PLINDER</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.3" class="ltx_td ltx_align_center ltx_border_t" colspan="2" scope="colgroup"><span class="dataset-name">CrossDocked<wbr>2020</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.4" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="2" scope="colgroup"><span class="dataset-name">PLINDER</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.5" class="ltx_td ltx_align_center ltx_border_t" colspan="2" scope="colgroup"><span class="dataset-name">CrossDocked<wbr>2020</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.6" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" colspan="2" scope="colgroup"><span class="dataset-name">PLINDER</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.7" class="ltx_td ltx_align_center ltx_border_t" rowspan="2" scope="col"><span class="dataset-name">CrossDocked<wbr>2020</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.8" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" rowspan="2" scope="col"><span class="dataset-name">PLINDER</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.9" class="ltx_td ltx_align_center ltx_border_t" rowspan="2" scope="col"><span class="dataset-name">CrossDocked<wbr>2020</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.10" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" rowspan="2" scope="col"><span class="dataset-name">PLINDER</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.11" class="ltx_td ltx_align_center ltx_border_t" rowspan="2" scope="col"><span class="dataset-name">CrossDocked<wbr>2020</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.12" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" rowspan="2" scope="col"><span class="dataset-name">PLINDER</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.13" class="ltx_td ltx_align_center ltx_border_t" colspan="2" scope="colgroup"><span class="dataset-name">CrossDocked<wbr>2020</span><span class="dataset-kind">数据集</span></th>
+<th id="S5.T3.3.1.3.14" class="ltx_td ltx_align_center ltx_border_t" colspan="2" scope="colgroup"><span class="dataset-name">PLINDER</span><span class="dataset-kind">数据集</span></th>
+</tr>
+<tr id="S5.T3.3.1.4" class="ltx_tr">
+<th id="S5.T3.3.1.4.1" class="ltx_td ltx_align_center" scope="col">原始提交结构</th>
+<th id="S5.T3.3.1.4.2" class="ltx_td ltx_align_center" scope="col">统一局部优化后</th>
+<th id="S5.T3.3.1.4.3" class="ltx_td ltx_align_center" scope="col">原始提交结构</th>
+<th id="S5.T3.3.1.4.4" class="ltx_td ltx_align_center ltx_border_r" scope="col">统一局部优化后</th>
+<th id="S5.T3.3.1.4.5" class="ltx_td ltx_align_center" scope="col">原始提交结构</th>
+<th id="S5.T3.3.1.4.6" class="ltx_td ltx_align_center" scope="col">统一局部优化后</th>
+<th id="S5.T3.3.1.4.7" class="ltx_td ltx_align_center" scope="col">原始提交结构</th>
+<th id="S5.T3.3.1.4.8" class="ltx_td ltx_align_center ltx_border_r" scope="col">统一局部优化后</th>
+<th id="S5.T3.3.1.4.9" class="ltx_td ltx_align_center" scope="col">原始提交结构</th>
+<th id="S5.T3.3.1.4.10" class="ltx_td ltx_align_center" scope="col">统一局部优化后</th>
+<th id="S5.T3.3.1.4.11" class="ltx_td ltx_align_center" scope="col">原始提交结构</th>
+<th id="S5.T3.3.1.4.12" class="ltx_td ltx_align_center ltx_border_r" scope="col">统一局部优化后</th>
+<th id="S5.T3.3.1.4.13" class="ltx_td ltx_align_center" scope="col">原始提交结构</th>
+<th id="S5.T3.3.1.4.14" class="ltx_td ltx_align_center" scope="col">统一局部优化后</th>
+<th id="S5.T3.3.1.4.15" class="ltx_td ltx_align_center" scope="col">原始提交结构</th>
+<th id="S5.T3.3.1.4.16" class="ltx_td ltx_align_center" scope="col">统一局部优化后</th>
+</tr>
+</thead>
+<tbody>
+<tr id="S5.T3.3.1.5" class="ltx_tr">
+<td id="S5.T3.3.1.5.1" class="ltx_td ltx_align_left ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">GPT 5.5</span></td>
+<td id="S5.T3.3.1.5.2" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">12.</span></td>
+<td id="S5.T3.3.1.5.3" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">-6.4</td>
+<td id="S5.T3.3.1.5.4" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">11.</span></td>
+<td id="S5.T3.3.1.5.5" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.5.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">-5.9</span></td>
+<td id="S5.T3.3.1.5.6" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">10</td>
+<td id="S5.T3.3.1.5.7" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.7.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.5.8" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">16</td>
+<td id="S5.T3.3.1.5.9" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.9.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.5.10" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.10.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.5.11" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.11.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.5.12" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.12.1" class="ltx_text ltx_font_bold">100</span></td>
+<td id="S5.T3.3.1.5.13" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.13.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.5.14" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.14.1" class="ltx_text ltx_underline">99</span></td>
+<td id="S5.T3.3.1.5.15" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.15.1" class="ltx_text ltx_font_bold">100</span></td>
+<td id="S5.T3.3.1.5.16" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.16.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.5.17" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.5.17.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.5.18" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.5.19" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.5.20" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">32</td>
+<td id="S5.T3.3.1.5.21" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">41</td>
+<td id="S5.T3.3.1.5.22" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">29</td>
+<td id="S5.T3.3.1.5.23" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">39</td>
+</tr>
+<tr id="S5.T3.3.1.6" class="ltx_tr">
+<td id="S5.T3.3.1.6.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.6.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">GPT 5.4</span></td>
+<td id="S5.T3.3.1.6.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.6.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">109.</span></td>
+<td id="S5.T3.3.1.6.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">-6.6</td>
+<td id="S5.T3.3.1.6.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.6.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">108.</span></td>
+<td id="S5.T3.3.1.6.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">-6.2</td>
+<td id="S5.T3.3.1.6.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.6.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">67</td>
+<td id="S5.T3.3.1.6.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">2</td>
+<td id="S5.T3.3.1.6.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.6.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">68</td>
+<td id="S5.T3.3.1.6.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">68</td>
+<td id="S5.T3.3.1.6.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">66</td>
+<td id="S5.T3.3.1.6.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">66</td>
+<td id="S5.T3.3.1.6.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">69</td>
+<td id="S5.T3.3.1.6.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">66</td>
+<td id="S5.T3.3.1.6.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">48</td>
+<td id="S5.T3.3.1.6.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">46</td>
+<td id="S5.T3.3.1.6.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">28.</td>
+<td id="S5.T3.3.1.6.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">28.</td>
+<td id="S5.T3.3.1.6.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">5</td>
+<td id="S5.T3.3.1.6.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">9</td>
+<td id="S5.T3.3.1.6.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">7</td>
+<td id="S5.T3.3.1.6.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">9</td>
+</tr>
+<tr id="S5.T3.3.1.7" class="ltx_tr">
+<td id="S5.T3.3.1.7.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.7.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">Opus 4.8</span></td>
+<td id="S5.T3.3.1.7.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.7.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">52.</span></td>
+<td id="S5.T3.3.1.7.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">-6.5</td>
+<td id="S5.T3.3.1.7.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.7.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">41.</span></td>
+<td id="S5.T3.3.1.7.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">-6.1</td>
+<td id="S5.T3.3.1.7.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">2</td>
+<td id="S5.T3.3.1.7.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">84</td>
+<td id="S5.T3.3.1.7.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">5</td>
+<td id="S5.T3.3.1.7.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">90</td>
+<td id="S5.T3.3.1.7.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">85</td>
+<td id="S5.T3.3.1.7.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">85</td>
+<td id="S5.T3.3.1.7.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">90</td>
+<td id="S5.T3.3.1.7.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">90</td>
+<td id="S5.T3.3.1.7.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">85</td>
+<td id="S5.T3.3.1.7.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">90</td>
+<td id="S5.T3.3.1.7.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">85</td>
+<td id="S5.T3.3.1.7.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">90</td>
+<td id="S5.T3.3.1.7.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">21.</td>
+<td id="S5.T3.3.1.7.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">21.</td>
+<td id="S5.T3.3.1.7.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">42</td>
+<td id="S5.T3.3.1.7.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">48</td>
+<td id="S5.T3.3.1.7.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">44</td>
+<td id="S5.T3.3.1.7.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">50</td>
+</tr>
+<tr id="S5.T3.3.1.8" class="ltx_tr">
+<td id="S5.T3.3.1.8.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.8.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">Opus 4.7</span></td>
+<td id="S5.T3.3.1.8.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.8.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">43.</span></td>
+<td id="S5.T3.3.1.8.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">-6.4</td>
+<td id="S5.T3.3.1.8.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.8.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">43.</span></td>
+<td id="S5.T3.3.1.8.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.8.5.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">-6.0</span></td>
+<td id="S5.T3.3.1.8.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">4</td>
+<td id="S5.T3.3.1.8.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">92</td>
+<td id="S5.T3.3.1.8.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">6</td>
+<td id="S5.T3.3.1.8.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">94</td>
+<td id="S5.T3.3.1.8.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">93</td>
+<td id="S5.T3.3.1.8.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">93</td>
+<td id="S5.T3.3.1.8.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">94</td>
+<td id="S5.T3.3.1.8.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.8.13.1" class="ltx_text ltx_underline">94</span></td>
+<td id="S5.T3.3.1.8.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">93</td>
+<td id="S5.T3.3.1.8.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">94</td>
+<td id="S5.T3.3.1.8.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.8.16.1" class="ltx_text ltx_underline">91</span></td>
+<td id="S5.T3.3.1.8.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.8.17.1" class="ltx_text ltx_underline">93</span></td>
+<td id="S5.T3.3.1.8.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">20.</td>
+<td id="S5.T3.3.1.8.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">20.</td>
+<td id="S5.T3.3.1.8.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">51</td>
+<td id="S5.T3.3.1.8.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.8.21.1" class="ltx_text ltx_underline">62</span></td>
+<td id="S5.T3.3.1.8.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">50</td>
+<td id="S5.T3.3.1.8.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">61</td>
+</tr>
+<tr id="S5.T3.3.1.9" class="ltx_tr">
+<td id="S5.T3.3.1.9.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.9.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">Opus 4.6</span></td>
+<td id="S5.T3.3.1.9.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.9.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">22.</span></td>
+<td id="S5.T3.3.1.9.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">-6.8</td>
+<td id="S5.T3.3.1.9.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.9.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">23.</span></td>
+<td id="S5.T3.3.1.9.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">-6.2</td>
+<td id="S5.T3.3.1.9.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">4</td>
+<td id="S5.T3.3.1.9.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">60</td>
+<td id="S5.T3.3.1.9.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">6</td>
+<td id="S5.T3.3.1.9.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.9.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">60</td>
+<td id="S5.T3.3.1.9.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">60</td>
+<td id="S5.T3.3.1.9.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.9.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.9.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">60</td>
+<td id="S5.T3.3.1.9.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.9.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">59</td>
+<td id="S5.T3.3.1.9.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">64</td>
+<td id="S5.T3.3.1.9.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.9.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.9.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">26</td>
+<td id="S5.T3.3.1.9.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">31</td>
+<td id="S5.T3.3.1.9.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">29</td>
+<td id="S5.T3.3.1.9.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">35</td>
+</tr>
+<tr id="S5.T3.3.1.10" class="ltx_tr">
+<td id="S5.T3.3.1.10.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.10.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">Sonnet 4.6</span></td>
+<td id="S5.T3.3.1.10.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.10.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">65.</span></td>
+<td id="S5.T3.3.1.10.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">-6.7</td>
+<td id="S5.T3.3.1.10.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.10.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">55.</span></td>
+<td id="S5.T3.3.1.10.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">-6.3</td>
+<td id="S5.T3.3.1.10.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">2</td>
+<td id="S5.T3.3.1.10.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">61</td>
+<td id="S5.T3.3.1.10.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">3</td>
+<td id="S5.T3.3.1.10.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.10.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">61</td>
+<td id="S5.T3.3.1.10.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">61</td>
+<td id="S5.T3.3.1.10.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.10.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.10.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">61</td>
+<td id="S5.T3.3.1.10.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">65</td>
+<td id="S5.T3.3.1.10.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">60</td>
+<td id="S5.T3.3.1.10.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">64</td>
+<td id="S5.T3.3.1.10.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.10.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.10.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">8</td>
+<td id="S5.T3.3.1.10.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">11</td>
+<td id="S5.T3.3.1.10.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">8</td>
+<td id="S5.T3.3.1.10.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">11</td>
+</tr>
+<tr id="S5.T3.3.1.11" class="ltx_tr">
+<td id="S5.T3.3.1.11.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">Gem. 3.1</span></td>
+<td id="S5.T3.3.1.11.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">48.</span></td>
+<td id="S5.T3.3.1.11.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">-6.1</td>
+<td id="S5.T3.3.1.11.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">37.</span></td>
+<td id="S5.T3.3.1.11.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.5.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">-5.7</span></td>
+<td id="S5.T3.3.1.11.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">4</td>
+<td id="S5.T3.3.1.11.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.7.1" class="ltx_text ltx_underline">94</span></td>
+<td id="S5.T3.3.1.11.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">9</td>
+<td id="S5.T3.3.1.11.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">94</td>
+<td id="S5.T3.3.1.11.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.10.1" class="ltx_text ltx_underline">94</span></td>
+<td id="S5.T3.3.1.11.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.11.1" class="ltx_text ltx_underline">94</span></td>
+<td id="S5.T3.3.1.11.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.12.1" class="ltx_text ltx_underline">95</span></td>
+<td id="S5.T3.3.1.11.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.13.1" class="ltx_text ltx_underline">94</span></td>
+<td id="S5.T3.3.1.11.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">95</td>
+<td id="S5.T3.3.1.11.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.11.15.1" class="ltx_text ltx_underline">95</span></td>
+<td id="S5.T3.3.1.11.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">85</td>
+<td id="S5.T3.3.1.11.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">86</td>
+<td id="S5.T3.3.1.11.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">23.</td>
+<td id="S5.T3.3.1.11.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">23.</td>
+<td id="S5.T3.3.1.11.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">41</td>
+<td id="S5.T3.3.1.11.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">51</td>
+<td id="S5.T3.3.1.11.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">43</td>
+<td id="S5.T3.3.1.11.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">52</td>
+</tr>
+<tr id="S5.T3.3.1.12" class="ltx_tr">
+<td id="S5.T3.3.1.12.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.12.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">Grok 4.1</span></td>
+<td id="S5.T3.3.1.12.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.12.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">102.</span></td>
+<td id="S5.T3.3.1.12.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.12.3.1" class="ltx_text ltx_underline">-7.4</span></td>
+<td id="S5.T3.3.1.12.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.12.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">90.</span></td>
+<td id="S5.T3.3.1.12.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">-6.6</td>
+<td id="S5.T3.3.1.12.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">0</td>
+<td id="S5.T3.3.1.12.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">15</td>
+<td id="S5.T3.3.1.12.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">0</td>
+<td id="S5.T3.3.1.12.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">15</td>
+<td id="S5.T3.3.1.12.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">15</td>
+<td id="S5.T3.3.1.12.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">15</td>
+<td id="S5.T3.3.1.12.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">16</td>
+<td id="S5.T3.3.1.12.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">16</td>
+<td id="S5.T3.3.1.12.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">16</td>
+<td id="S5.T3.3.1.12.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">16</td>
+<td id="S5.T3.3.1.12.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">13</td>
+<td id="S5.T3.3.1.12.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">14</td>
+<td id="S5.T3.3.1.12.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">24.</td>
+<td id="S5.T3.3.1.12.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">24.</td>
+<td id="S5.T3.3.1.12.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.12.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.12.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">2</td>
+<td id="S5.T3.3.1.12.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">2</td>
+</tr>
+<tr id="S5.T3.3.1.13" class="ltx_tr">
+<td id="S5.T3.3.1.13.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.13.1.1" class="ltx_text" style="--ltx-fg-color:#0000FF;">Grok 4.3</span></td>
+<td id="S5.T3.3.1.13.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.13.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">74.</span></td>
+<td id="S5.T3.3.1.13.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">-6.7</td>
+<td id="S5.T3.3.1.13.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.13.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">70.</span></td>
+<td id="S5.T3.3.1.13.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">-6.3</td>
+<td id="S5.T3.3.1.13.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.13.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">52</td>
+<td id="S5.T3.3.1.13.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">3</td>
+<td id="S5.T3.3.1.13.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">54</td>
+<td id="S5.T3.3.1.13.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">51</td>
+<td id="S5.T3.3.1.13.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">51</td>
+<td id="S5.T3.3.1.13.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">53</td>
+<td id="S5.T3.3.1.13.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">53</td>
+<td id="S5.T3.3.1.13.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">53</td>
+<td id="S5.T3.3.1.13.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">55</td>
+<td id="S5.T3.3.1.13.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">50</td>
+<td id="S5.T3.3.1.13.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">51</td>
+<td id="S5.T3.3.1.13.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.13.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.13.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">31</td>
+<td id="S5.T3.3.1.13.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">31</td>
+<td id="S5.T3.3.1.13.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">30</td>
+<td id="S5.T3.3.1.13.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">31</td>
+</tr>
+<tr id="S5.T3.3.1.14" class="ltx_tr">
+<td id="S5.T3.3.1.14.1" class="ltx_td ltx_align_left ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.14.1.1" class="ltx_text" style="--ltx-fg-color:#BF8040;">Qwen 3.5</span></td>
+<td id="S5.T3.3.1.14.2" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.14.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">89.</span></td>
+<td id="S5.T3.3.1.14.3" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.14.3.1" class="ltx_text ltx_underline">-7.4</span></td>
+<td id="S5.T3.3.1.14.4" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.14.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">78.</span></td>
+<td id="S5.T3.3.1.14.5" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.14.5.1" class="ltx_text ltx_underline">-6.8</span></td>
+<td id="S5.T3.3.1.14.6" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.14.7" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">42</td>
+<td id="S5.T3.3.1.14.8" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">2</td>
+<td id="S5.T3.3.1.14.9" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">45</td>
+<td id="S5.T3.3.1.14.10" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">42</td>
+<td id="S5.T3.3.1.14.11" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">42</td>
+<td id="S5.T3.3.1.14.12" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">45</td>
+<td id="S5.T3.3.1.14.13" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">45</td>
+<td id="S5.T3.3.1.14.14" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">43</td>
+<td id="S5.T3.3.1.14.15" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">45</td>
+<td id="S5.T3.3.1.14.16" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">35</td>
+<td id="S5.T3.3.1.14.17" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">37</td>
+<td id="S5.T3.3.1.14.18" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">26.</td>
+<td id="S5.T3.3.1.14.19" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">26.</td>
+<td id="S5.T3.3.1.14.20" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">0</td>
+<td id="S5.T3.3.1.14.21" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">0</td>
+<td id="S5.T3.3.1.14.22" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">0</td>
+<td id="S5.T3.3.1.14.23" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">0</td>
+</tr>
+<tr id="S5.T3.3.1.15" class="ltx_tr">
+<td id="S5.T3.3.1.15.1" class="ltx_td ltx_align_left ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.15.1.1" class="ltx_text" style="--ltx-fg-color:#BF8040;">GLM 5</span></td>
+<td id="S5.T3.3.1.15.2" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.15.2.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">64.</span></td>
+<td id="S5.T3.3.1.15.3" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">-6.9</td>
+<td id="S5.T3.3.1.15.4" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.15.4.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">55.</span></td>
+<td id="S5.T3.3.1.15.5" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">-6.3</td>
+<td id="S5.T3.3.1.15.6" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.15.7" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">27</td>
+<td id="S5.T3.3.1.15.8" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">2</td>
+<td id="S5.T3.3.1.15.9" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">33</td>
+<td id="S5.T3.3.1.15.10" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">27</td>
+<td id="S5.T3.3.1.15.11" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">27</td>
+<td id="S5.T3.3.1.15.12" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">33</td>
+<td id="S5.T3.3.1.15.13" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">33</td>
+<td id="S5.T3.3.1.15.14" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">27</td>
+<td id="S5.T3.3.1.15.15" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">33</td>
+<td id="S5.T3.3.1.15.16" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">24</td>
+<td id="S5.T3.3.1.15.17" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">30</td>
+<td id="S5.T3.3.1.15.18" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.15.19" class="ltx_td ltx_align_center ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">22.</td>
+<td id="S5.T3.3.1.15.20" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.15.21" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.15.22" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+<td id="S5.T3.3.1.15.23" class="ltx_td ltx_align_center" style="padding-left:2.0pt;padding-right:2.0pt;">1</td>
+</tr>
+<tr id="S5.T3.3.1.16" class="ltx_tr">
+<td id="S5.T3.3.1.16.1" class="ltx_td ltx_align_left ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.1.1" class="ltx_text" style="--ltx-fg-color:#BF0040;">DiffPharma</span></td>
+<td id="S5.T3.3.1.16.2" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.2.1" class="ltx_text ltx_underline" style="--ltx-fg-color:#FF0000;">-4.2</span></td>
+<td id="S5.T3.3.1.16.3" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.3.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">-5.7</span></td>
+<td id="S5.T3.3.1.16.4" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.4.1" class="ltx_text ltx_underline" style="--ltx-fg-color:#FF0000;">-3.3</span></td>
+<td id="S5.T3.3.1.16.5" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.5.1" class="ltx_text" style="--ltx-fg-color:#FF0000;">-4.9</span></td>
+<td id="S5.T3.3.1.16.6" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.6.1" class="ltx_text ltx_font_bold">88</span></td>
+<td id="S5.T3.3.1.16.7" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.7.1" class="ltx_text ltx_underline">94</span></td>
+<td id="S5.T3.3.1.16.8" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.8.1" class="ltx_text ltx_font_bold">89</span></td>
+<td id="S5.T3.3.1.16.9" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.9.1" class="ltx_text ltx_underline">95</span></td>
+<td id="S5.T3.3.1.16.10" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">73</td>
+<td id="S5.T3.3.1.16.11" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">73</td>
+<td id="S5.T3.3.1.16.12" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">78</td>
+<td id="S5.T3.3.1.16.13" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">77</td>
+<td id="S5.T3.3.1.16.14" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">95</td>
+<td id="S5.T3.3.1.16.15" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.15.1" class="ltx_text ltx_underline">95</span></td>
+<td id="S5.T3.3.1.16.16" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">84</td>
+<td id="S5.T3.3.1.16.17" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">87</td>
+<td id="S5.T3.3.1.16.18" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">17.</td>
+<td id="S5.T3.3.1.16.19" class="ltx_td ltx_align_center ltx_border_r ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">16.</td>
+<td id="S5.T3.3.1.16.20" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.20.1" class="ltx_text ltx_underline">53</span></td>
+<td id="S5.T3.3.1.16.21" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;">55</td>
+<td id="S5.T3.3.1.16.22" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.22.1" class="ltx_text ltx_underline">61</span></td>
+<td id="S5.T3.3.1.16.23" class="ltx_td ltx_align_center ltx_border_t" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.16.23.1" class="ltx_text ltx_underline">62</span></td>
+</tr>
+<tr id="S5.T3.3.1.17" class="ltx_tr">
+<td id="S5.T3.3.1.17.1" class="ltx_td ltx_align_left ltx_border_bb ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.1.1" class="ltx_text" style="--ltx-fg-color:#BF0040;">MolSnapper</span></td>
+<td id="S5.T3.3.1.17.2" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.2.1" class="ltx_text ltx_font_bold">-6.1</span></td>
+<td id="S5.T3.3.1.17.3" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.3.1" class="ltx_text ltx_font_bold">-8.1</span></td>
+<td id="S5.T3.3.1.17.4" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.4.1" class="ltx_text ltx_font_bold" style="--ltx-fg-color:#FF0000;">-4.4</span></td>
+<td id="S5.T3.3.1.17.5" class="ltx_td ltx_align_center ltx_border_bb ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.5.1" class="ltx_text ltx_font_bold">-7.3</span></td>
+<td id="S5.T3.3.1.17.6" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.6.1" class="ltx_text ltx_underline">84</span></td>
+<td id="S5.T3.3.1.17.7" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.7.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.17.8" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.8.1" class="ltx_text ltx_underline">82</span></td>
+<td id="S5.T3.3.1.17.9" class="ltx_td ltx_align_center ltx_border_bb ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.9.1" class="ltx_text ltx_font_bold">99</span></td>
+<td id="S5.T3.3.1.17.10" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;">91</td>
+<td id="S5.T3.3.1.17.11" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;">91</td>
+<td id="S5.T3.3.1.17.12" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;">94</td>
+<td id="S5.T3.3.1.17.13" class="ltx_td ltx_align_center ltx_border_bb ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.13.1" class="ltx_text ltx_underline">94</span></td>
+<td id="S5.T3.3.1.17.14" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.14.1" class="ltx_text ltx_font_bold">100</span></td>
+<td id="S5.T3.3.1.17.15" class="ltx_td ltx_align_center ltx_border_bb ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.15.1" class="ltx_text ltx_font_bold">100</span></td>
+<td id="S5.T3.3.1.17.16" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;">86</td>
+<td id="S5.T3.3.1.17.17" class="ltx_td ltx_align_center ltx_border_bb ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">64</td>
+<td id="S5.T3.3.1.17.18" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;">27.</td>
+<td id="S5.T3.3.1.17.19" class="ltx_td ltx_align_center ltx_border_bb ltx_border_r" style="padding-left:2.0pt;padding-right:2.0pt;">32.</td>
+<td id="S5.T3.3.1.17.20" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.20.1" class="ltx_text ltx_font_bold">90</span></td>
+<td id="S5.T3.3.1.17.21" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.21.1" class="ltx_text ltx_font_bold">91</span></td>
+<td id="S5.T3.3.1.17.22" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.22.1" class="ltx_text ltx_font_bold">86</span></td>
+<td id="S5.T3.3.1.17.23" class="ltx_td ltx_align_center ltx_border_bb" style="padding-left:2.0pt;padding-right:2.0pt;"><span id="S5.T3.3.1.17.23.1" class="ltx_text ltx_font_bold">89</span></td>
+</tr>
+</tbody>
+</table>
+      </div>
+    </figure>
+    <h3 class="subheading">数据规模</h3>
+    <p class="data">CrossDocked2020为<strong>204个</strong>，PLINDER为<strong>280个</strong>，合计<strong>484个蛋白质–配体复合物</strong>；五类任务配置可派生<strong>2,420个任务实例</strong>。</p>
+  </section>
+</main>
+</body>
+</html>

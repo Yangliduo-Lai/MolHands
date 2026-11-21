@@ -1,0 +1,10 @@
+.molhands-env/
+.conda-envs/
+/.pocketxmol-env/
+/.sota-env/
+__pycache__/
+*.pyc
+.DS_Store
+/data/benchmarks/
+/external/
+/runs/

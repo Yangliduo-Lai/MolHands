@@ -1,0 +1,30 @@
+{
+  "source": "TargetDiff official repository examples; not yet matched to official split",
+  "retrieved_utc": "2026-11-11T08:34:34.670274+00:00",
+  "files": [
+    {
+      "name": "1h36_A_rec_1h36_r88_lig_tt_docked_0_pocket10.pdb",
+      "url": "https://raw.githubusercontent.com/guanjq/targetdiff/main/examples/1h36_A_rec_1h36_r88_lig_tt_docked_0_pocket10.pdb",
+      "bytes": 45226,
+      "sha256": "75f137ae98b2cb7dbee05e6364ed11bf2ebb017184254cbb12e8bf4eb82671f8"
+    },
+    {
+      "name": "1h36_A_rec_1h36_r88_lig_tt_docked_0.sdf",
+      "url": "https://raw.githubusercontent.com/guanjq/targetdiff/main/examples/1h36_A_rec_1h36_r88_lig_tt_docked_0.sdf",
+      "bytes": 2624,
+      "sha256": "d2db947818aa5a444a2c938aac29ed23665f2547192cbd0da934815b46b20949"
+    },
+    {
+      "name": "3ug2_protein.pdb",
+      "url": "https://raw.githubusercontent.com/guanjq/targetdiff/main/examples/3ug2_protein.pdb",
+      "bytes": 754244,
+      "sha256": "f6945f56650e74191eb83e5d8c68119292ae4d863de56c360f22f654eb53e664"
+    },
+    {
+      "name": "3ug2_ligand.sdf",
+      "url": "https://raw.githubusercontent.com/guanjq/targetdiff/main/examples/3ug2_ligand.sdf",
+      "bytes": 4212,
+      "sha256": "207ba66bbbb4761e2868bcc00326e6ab7f51358b923748b9a97365835fe8d62d"
+    }
+  ]
+}
